@@ -37,7 +37,7 @@ def token():
                          text=True, capture_output=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
     for line in out.stdout.splitlines():
         if line.startswith("password="):
-            return line[8:].strip()
+            return line[len("password="):].strip()
     sys.exit("没有找到 git 保存的 GitHub 登录。先在本机 git 登录一次（或在钥匙串里存好）再运行。")
 
 
