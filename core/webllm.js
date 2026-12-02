@@ -5,12 +5,11 @@ export { DEFAULT_WEB_MODEL, WEB_MODELS };
 
 // 模型文件去哪里拿（按顺序试）。WebLLM 会在基地址后面自动接 <模型名>/resolve/main/<文件名>。
 //   1. 本地助手：课前用 tools/fetch_web_model.py 下好，上课时不依赖网络。
-//   2. 国内镜像：没有本地助手时从 hf-mirror.com 下（速度不稳，huggingface.co 国内直连不通）。
-//   3. 本项目在 GitHub 上的发布文件（标签名固定为 resolve/main，WebLLM 会在基地址后面接 resolve/main/<文件名>）
-export const RELEASE_BASE = "https://github.com/kingbo1129/lecture-live-map/releases/download/";
-
+//   2. 官方仓库 huggingface.co：对浏览器开放跨域，但要开 VPN / 代理才能访问。
+//   3. 国内镜像 hf-mirror.com：备选；有的网络下它只是转到 huggingface.co，不一定能用。
+// GitHub 的发布文件（Releases）不行：响应里没有跨域许可头，网页里取不到，只能用浏览器或命令行手动下载。
 export function defaultModelBases() {
-  return ["web-models/", RELEASE_BASE, "https://hf-mirror.com/mlc-ai/"];
+  return ["web-models/", "https://huggingface.co/mlc-ai/", "https://hf-mirror.com/mlc-ai/"];
 }
 
 const absolute = (url) => new URL(url, document.baseURI).href;
@@ -66,5 +65,5 @@ export async function loadWebBrain(options = {}) {
       console.warn(`模型文件从 ${bases[i]} 取失败，换下一个来源`, exc);
     }
   }
-  throw new Error(`模型文件下载不下来（${modelId}，${info.download}）。可能是网络不通。有本地助手的话，先运行 tools/fetch_web_model.py 把模型下好。(${lastError && lastError.message ? lastError.message.slice(0, 120) : lastError})`);
+  throw new Error(`模型文件下载不下来（${modelId}，${info.download}）。模型放在 huggingface.co，国内要先开 VPN / 代理再试。有本地助手的话，先运行 tools/fetch_web_model.py 把模型下好，上课时不依赖网络。(${lastError && lastError.message ? lastError.message.slice(0, 120) : lastError})`);
 }
