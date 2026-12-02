@@ -8,8 +8,9 @@
     .venv/bin/python tools/github_publish.py all
 
 凭据：用 git 自己存的 GitHub 登录（钥匙串里的），脚本不会把令牌打印出来。
-模型放在 GitHub 的“发布文件”（Releases）里：标签名固定为 resolve/main，这样 WebLLM 拼出来的地址
-（.../releases/download/resolve/main/<文件名>）正好对得上。
+模型放在 GitHub 的“发布文件”（Releases）里，标签名 resolve/main，地址是 .../releases/download/resolve/main/<文件名>。
+注意：网页取不到它（GitHub 的发布文件没有跨域许可头），所以在线版页面从 huggingface.co 下模型；
+这里的文件只供手动下载（用浏览器或命令行），再放进本地助手的 data/web-models/。
 """
 import json
 import os

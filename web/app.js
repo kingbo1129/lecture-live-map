@@ -1151,7 +1151,7 @@
     const sel = $("#web-model");
     sel.innerHTML = Object.entries(web.WEB_MODELS).map(([id, m]) => `<option value="${esc(id)}">${esc(m.label || id)}（约 ${esc(m.download)}）</option>`).join("");
     sel.value = b.web_model;
-    $("#brain-web-note").textContent = "模型在这台电脑的浏览器里运行，不联网也能用（首次要下载）。效果比云端大模型粗，每段话要等 10–15 秒。";
+    $("#brain-web-note").textContent = "模型在这台电脑的浏览器里运行，装好后不联网也能用（首次要下载约 1 GB，国内要先开 VPN）。效果比云端大模型粗，每段话要等 10–15 秒。";
     renderBrainPanels();
     $("#asr-status").textContent = web.speechSupported() ? "用浏览器自带的语音识别。Chrome / Edge 需要能连上谷歌（代理开系统代理或 TUN 模式）。" : "这个浏览器没有自带语音识别，请换 Chrome、Edge 或 Safari。";
     const bstat = $("#brain-status");

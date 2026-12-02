@@ -1,7 +1,7 @@
 """在线版验证：真实浏览器打开 GitHub Pages 上的网页（没有本地助手），检查页面、课程包、设置、各档大脑。
 
 用法：
-    .venv/bin/python tools/online_check.py [web]     加上 web 时顺带试“浏览器自带模型”这一档（要从 GitHub 下载约 1 GB）
+    .venv/bin/python tools/online_check.py [web]     加上 web 时顺带试“浏览器自带模型”这一档（要从 huggingface.co 下载约 1 GB，要开 VPN）
 
 课程包不公开，所以这里把本机的 data/cds701-lec3/course_package.json 先放进浏览器的 localStorage 再打开页面。
 """
@@ -100,9 +100,9 @@ def main() -> None:
             for _ in range(1200):
                 time.sleep(2)
                 out = ev("document.getElementById('brain-result').textContent")
-                if out and ("耗时" in out or "没有整理" in out or "失败" in out or "下载" in out): break
+                if out and not out.startswith("大脑正在装载") and not out.startswith("正在装载"): break
                 if _ % 15 == 0: print("   " + str(out)[:160], flush=True)
-            check("浏览器自带模型：从 GitHub 下载并试一句", str(out).startswith("耗时"), out)
+            check("浏览器自带模型：下载并试一句", str(out).startswith("耗时"), out)
         ws.sock.close()
     finally:
         chrome.terminate()

@@ -7,13 +7,17 @@
 | | 有本地助手 | 网页版（没有本地助手） |
 |---|---|---|
 | 声音识别 | 本机 whisper（不联网） | 浏览器自带识别（Chrome / Edge 需连谷歌，**请开启 VPN**；Safari 用苹果的识别） |
-| 大脑 | 本地 Ollama / 云端 API | 云端密钥 / 浏览器自带模型（首次约 1 GB）/ 本地 Ollama，设置页手动选 |
+| 大脑 | 本地 Ollama / 云端 API | 云端密钥 / 浏览器自带模型（首次约 1 GB，从 huggingface.co 下，**要开 VPN**）/ 本地 Ollama，设置页手动选 |
 | 课件 | 上传 PDF / PPTX / Word 自动生成课程包 | 打开课前准备好的课程包（`course_package.json`）或填网址 |
 | 回放 | 有 | 没有 |
 
 ## 在线版
 
 <https://kingbo1129.github.io/lecture-live-map/>：打开后先开启 VPN，再“课件”里打开课程包，设置页选一档大脑，然后“开始上课”。
+
+- 浏览器自带模型下载不动：多半是没开 VPN（Chrome 要开系统代理或 TUN 模式）。
+- 在线版想用本机的 Ollama：启动 Ollama 前设 `OLLAMA_ORIGINS=https://kingbo1129.github.io`，否则浏览器会拦掉。
+- 模型也可以手动下载：[Releases](https://github.com/kingbo1129/lecture-live-map/releases) 里有同一个模型的全部文件（网页取不到它，只能手动下）。
 
 ## 本地助手
 
