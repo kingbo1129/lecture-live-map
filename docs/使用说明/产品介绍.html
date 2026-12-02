@@ -1,0 +1,198 @@
+<!doctype html>
+<!-- 课堂实时导图 · 产品介绍海报（可编辑源文件）
+     改这里的文字或样式后，重新出图：.venv/bin/python tools/render_poster.py 产品介绍
+     配色改 :root 里的变量；图标是内嵌 SVG，可在 Figma / Illustrator 里改。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课堂实时导图 · 产品介绍</title>
+<style>
+  :root {
+    --ink: #1d2126; --muted: #646b75; --line: #e6e2d9; --paper: #fff; --bg: #f4f2ed;
+    --accent: #c2410c; --accent-2: #f59e0b; --deep: #1f2a44; --blue: #2563eb; --blue-soft: #eef4ff;
+    --green: #15803d; --green-soft: #e9f6ec;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1600px; background: var(--bg); color: var(--ink);
+         font: 26px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  .wrap { padding: 0 72px; }
+  /* 头图 */
+  .hero { position: relative; overflow: hidden; color: #fff; padding: 84px 72px 72px;
+          background: radial-gradient(900px 500px at 85% -10%, rgba(245,158,11,.45), transparent 60%),
+                      radial-gradient(700px 500px at 0% 110%, rgba(37,99,235,.45), transparent 60%), var(--deep); }
+  .hero .kicker { display: inline-block; padding: 6px 18px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: 22px; letter-spacing: 2px; }
+  .hero h1 { margin: 26px 0 10px; font-size: 96px; line-height: 1.1; letter-spacing: 2px; font-weight: 800; }
+  .hero h2 { margin: 0; font-size: 44px; font-weight: 500; color: #fde2c4; }
+  .hero p.lead { margin: 26px 0 0; max-width: 980px; font-size: 27px; line-height: 1.7; color: #d7dce6; }
+  .hero .cta { display: inline-block; margin-top: 34px; padding: 16px 34px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 32px; font-weight: 700; }
+  .hero .grid { position: absolute; right: -60px; top: 50%; transform: translateY(-50%); width: 460px; height: 460px; opacity: .95; }
+  h3.sec { margin: 64px 0 10px; font-size: 48px; line-height: 1.25; }
+  p.sub { margin: 0 0 28px; font-size: 26px; color: var(--muted); }
+  /* 痛点 */
+  .pain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .pain div { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; }
+  .pain b { display: block; font-size: 30px; margin-bottom: 8px; }
+  .pain span { color: var(--muted); font-size: 24px; }
+  .pain i { display: block; margin-top: 12px; font-style: normal; font-size: 24px; color: var(--accent); font-weight: 600; }
+  /* 流程 */
+  .flow { display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr 56px 1fr; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 34px 34px; }
+  .flow .node { text-align: center; }
+  .flow .node .ic { width: 92px; height: 92px; margin: 0 auto 12px; border-radius: 24px; display: flex; align-items: center; justify-content: center; }
+  .flow .node:nth-child(1) .ic { background: var(--blue-soft); }
+  .flow .node:nth-child(3) .ic { background: #fff3e0; }
+  .flow .node:nth-child(5) .ic { background: #fde8e1; }
+  .flow .node:nth-child(7) .ic { background: var(--green-soft); }
+  .flow .node b { display: block; font-size: 28px; }
+  .flow .node span { font-size: 22px; color: var(--muted); }
+  .flow .arr { text-align: center; color: #b5abb0; font-size: 40px; line-height: 1; }
+  /* 功能卡 */
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .feat { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 28px 24px; }
+  .feat .ic { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: var(--accent-soft, #fdeee4); }
+  .feat:nth-child(2n) .ic { background: var(--blue-soft); }
+  .feat:nth-child(3n) .ic { background: var(--green-soft); }
+  .feat b { display: block; font-size: 29px; margin-bottom: 6px; }
+  .feat p { margin: 0; font-size: 23px; line-height: 1.6; color: #3c434b; }
+  /* 截图 */
+  .shot { border-radius: 18px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.16); border: 1px solid var(--line); }
+  .shot img { display: block; width: 100%; }
+  /* 两种用法 */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 30px 32px; }
+  .card h4 { margin: 0 0 6px; font-size: 32px; }
+  .card .who { font-size: 23px; color: var(--muted); margin-bottom: 14px; }
+  .card ul { margin: 0; padding-left: 26px; font-size: 24px; line-height: 1.75; }
+  .pill { display: inline-block; padding: 2px 14px; border-radius: 999px; font-size: 20px; font-weight: 600; vertical-align: 3px; margin-left: 8px; }
+  .pill.rec { background: var(--green-soft); color: var(--green); }
+  .pill.vpn { background: #fff0e6; color: var(--accent); }
+  .brains { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .brain { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
+  .brain b { display: block; font-size: 26px; margin-bottom: 4px; }
+  .brain span { font-size: 22px; color: var(--muted); }
+  /* 底部 */
+  .foot { margin-top: 64px; padding: 44px 72px; background: var(--deep); color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .foot b { font-size: 34px; }
+  .foot span { display: block; font-size: 22px; color: #cfd4dc; margin-top: 4px; }
+  .foot .url { font-size: 28px; font-weight: 700; color: #fde2c4; }
+  .trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .trust div { border-left: 5px solid var(--accent); padding: 6px 0 6px 20px; }
+  .trust b { display: block; font-size: 27px; }
+  .trust span { font-size: 23px; color: var(--muted); }
+  svg.i { width: 36px; height: 36px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow svg.i { width: 44px; height: 44px; }
+</style>
+</head>
+<body>
+
+<!-- 头图 -->
+<section class="hero">
+  <span class="kicker">课堂 · 实时 · 导图</span>
+  <h1>课堂实时导图</h1>
+  <h2>老师讲到哪，大纲亮到哪</h2>
+  <p class="lead">上课时，它边听边把老师讲的内容整理出来：字幕滚动、当前讲解点、新术语、关系链，全部挂在你课件的章节上。你只管听，记笔记的事交给它。</p>
+  <span class="cta">浏览器打开就能用</span>
+  <svg class="grid" viewBox="0 0 400 400" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2">
+    <path d="M60 60 L200 60 M60 60 L60 200 M60 200 L200 200 M200 60 L200 200 M200 60 L340 130 M200 200 L340 290 M340 130 L340 290" />
+    <circle cx="60" cy="60" r="26" fill="#2563eb" stroke="none"/><circle cx="60" cy="200" r="26" fill="#2563eb" stroke="none"/>
+    <circle cx="200" cy="60" r="26" fill="#f59e0b" stroke="none"/><circle cx="200" cy="200" r="30" fill="#c2410c" stroke="none"/>
+    <circle cx="340" cy="130" r="26" fill="#2563eb" stroke="none"/><circle cx="340" cy="290" r="26" fill="#2563eb" stroke="none"/>
+    <circle cx="200" cy="200" r="48" fill="none" stroke="rgba(194,65,12,.5)" stroke-width="3"/>
+  </svg>
+</section>
+
+<div class="wrap">
+
+  <!-- 为什么 -->
+  <h3 class="sec">听课三大难，它都接住了</h3>
+  <p class="sub">不是课后转写工具，是上课当下就帮你跟上节奏。</p>
+  <div class="pain">
+    <div><b>老师讲得快，来不及记</b><span>一边听一边写，写完漏了后一句。</span><i>→ 字幕实时滚动，一个字不用写</i></div>
+    <div><b>不知道现在讲到哪了</b><span>课间走神两分钟，回来就找不到位置。</span><i>→ 大纲树高亮当前位置，一瞥就懂</i></div>
+    <div><b>新词太多，当场听不懂</b><span>专业术语一串一串，反应不过来。</span><i>→ 术语卡即时出现，点一下看解释</i></div>
+  </div>
+
+  <!-- 流程 -->
+  <h3 class="sec">它怎么工作</h3>
+  <p class="sub">四步全自动，你只需要点“开始上课”。</p>
+  <div class="flow">
+    <div class="node"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><b>听</b><span>麦克风收音</span></div>
+    <div class="arr">›</div>
+    <div class="node"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div><b>识别</b><span>实时转成字幕</span></div>
+    <div class="arr">›</div>
+    <div class="node"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 1 7 7c0 3-2 4-2 6H7c0-2-2-3-2-6a7 7 0 0 1 7-7zM9 20h6"/></svg></div><b>大脑</b><span>对上课件、提炼结构</span></div>
+    <div class="arr">›</div>
+    <div class="node"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><b>呈现</b><span>高亮、术语、关系</span></div>
+  </div>
+
+  <!-- 截图 -->
+  <h3 class="sec">上课时它长这样</h3>
+  <p class="sub">左边是课件大纲，右边是老师正在讲的内容，底下是字幕。</p>
+  <div class="shot"><img src="screenshot.png" alt="上课中的页面"></div>
+
+  <!-- 功能 -->
+  <h3 class="sec">核心功能</h3>
+  <p class="sub">每个功能都为“上课当下”设计，不做课后花活。</p>
+  <div class="feats">
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div><b>实时字幕</b><p>老师的话边说边出字，每约 20 字提交一段，不用等停顿。专业术语自动纠正，鼠标停在虚线词上看原转写。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M5 6h7M5 12h11M5 18h7"/></svg></div><b>大纲树高亮</b><p>以课件章节为骨架，老师讲到哪里，哪个节点亮起来。点节点看一句话解释、课件原文和老师原话。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.5 6L21 10l-5 4 1.5 7L12 17l-5.5 4L8 14 3 10l6.5-1z"/></svg></div><b>当前讲解点</b><p>老师这一段在讲什么，一句话概括 + 新术语，大字显示，一抬眼就看到。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/></svg></div><b>新术语卡</b><p>讲到新概念时卡片即时出现。点一下就解释，解释来自课件原文，不编。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 7M16 7.5l-3 7M8.5 6h7"/></svg></div><b>关系链</b><p>讲到因果、对比、步骤时自动串起来，“因为…所以…”一目了然。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/></svg></div><b>课件页缩略图</b><p>右上角始终显示当前讲的课件页，页码跟着讲解走。点开看整页。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 10l5 5 5-5M4 21h16"/></svg></div><b>标记重点 / 没听懂</b><p>随手一点，记下这个时刻。课后对着标记复习，不用再翻整节课的录音。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5L6 17M12 11.5l6 5.5"/></svg></div><b>导图视图</b><p>大纲一键切换成思维导图，看清章节之间的从属和顺序。</p></div>
+    <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div><b>课前自检</b><p>设备、识别、大脑、麦克风四项逐一检查，哪一项没准备好当场告诉你，不上课才发现。</p></div>
+  </div>
+
+  <!-- 用法 -->
+  <h3 class="sec">两种用法，按你的情况选</h3>
+  <p class="sub">同一套页面，有本地助手就用本地，没有就打开网页。</p>
+  <div class="two">
+    <div class="card">
+      <h4>在线版 <span class="pill rec">最省事</span></h4>
+      <div class="who">任何人，打开链接就能用</div>
+      <ul>
+        <li>不用安装，Chrome / Edge 打开网页</li>
+        <li>识别与整理都在浏览器里进行</li>
+        <li>打开课程包文件，开始上课</li>
+        <li>Chrome / Edge 的识别需连谷歌，要开 VPN</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>本地助手 <span class="pill">最完整</span></h4>
+      <div class="who">自己的电脑、想不联网也能用</div>
+      <ul>
+        <li>上传 PDF / PPTX / Word 自动生成课程包</li>
+        <li>本机识别，不联网、不上传录音</li>
+        <li>有回放，课后对着讲解节点重听</li>
+        <li>需要装 Python 环境（一条命令起服务）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">大脑可选，效果与成本自己定</h3>
+  <p class="sub">“大脑”负责把讲解整理成大纲、术语和关系，四档随意换。</p>
+  <div class="brains">
+    <div class="brain"><b>不用大脑</b><span>只有字幕和当前课件页</span></div>
+    <div class="brain"><b>浏览器自带模型 <span class="pill vpn">要 VPN</span></b><span>免费，首次下载约 1 GB，较慢较粗</span></div>
+    <div class="brain"><b>云端大模型 <span class="pill rec">推荐</span></b><span>填自己的 API 密钥，最准最快</span></div>
+    <div class="brain"><b>本地模型 Ollama</b><span>本机跑，不联网，免费</span></div>
+  </div>
+
+  <h3 class="sec">可以放心用的三点</h3>
+  <div class="trust">
+    <div><b>密钥只存你自己电脑</b><span>云端密钥由使用者自填，只存在本机浏览器，不上传。</span></div>
+    <div><b>不依赖外网也能跑</b><span>本地助手用本机识别与本地模型，前端库全部本地打包。</span></div>
+    <div><b>以课件原文为准</b><span>公式、代码、数字以课件为准；术语纠正有原转写可查。</span></div>
+  </div>
+
+</div>
+
+<!-- 底部 -->
+<section class="foot">
+  <div><b>课堂实时导图</b><span>上课时，老师讲到哪，大纲亮到哪。</span></div>
+  <div class="url">https://kingbo1129.github.io/lecture-live-map/</div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- 课堂实时导图 · 使用说明（可编辑源文件）
+     改这里的文字或样式后，重新出图：.venv/bin/python tools/render_poster.py 使用说明
+     截图换成自己的：替换同目录的 screenshot.png（宽 1440），再按需改下面 .shot 里 .mark 的 left / top。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课堂实时导图 · 使用说明</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #6b7280; --line: #e5e1d8; --paper: #ffffff;
+    --accent: #8a5a2b; --accent-soft: #f6efe4; --blue: #2563eb; --blue-soft: #eef4ff;
+    --red: #c2410c; --green: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1600px; background: #f3f1ec; color: var(--ink);
+         font: 26px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  .page { padding: 56px 64px 64px; }
+  h1 { margin: 0; font-size: 54px; line-height: 1.2; letter-spacing: 1px; }
+  h1 small { display: block; margin-top: 10px; font-size: 28px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  h2 { margin: 56px 0 20px; font-size: 36px; line-height: 1.3; }
+  h2 span { display: inline-block; width: 44px; height: 44px; margin-right: 14px; border-radius: 50%; background: var(--accent); color: #fff;
+            font-size: 26px; text-align: center; line-height: 44px; vertical-align: 3px; }
+  .link { margin-top: 26px; padding: 22px 28px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 36px; font-weight: 600; letter-spacing: .5px; }
+  .link b { display: block; font-size: 22px; font-weight: 400; color: #cfd4dc; margin-bottom: 6px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .step { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 24px 24px 22px; }
+  .step i { display: inline-block; width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; font-style: normal; font-weight: 700; font-size: 26px; text-align: center; line-height: 48px; }
+  .step h3 { margin: 14px 0 8px; font-size: 28px; }
+  .step p { margin: 0; font-size: 23px; line-height: 1.55; color: #3b4046; }
+  .step p b { color: var(--ink); }
+  .warn { margin-top: 20px; padding: 16px 24px; border-left: 6px solid var(--red); background: #fff3ec; border-radius: 0 12px 12px 0; font-size: 24px; }
+  .shot { position: relative; width: 1440px; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.12); background: #fff; }
+  .shot img { display: block; width: 1440px; }
+  .mark { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--red); color: #fff;
+          font-size: 26px; font-weight: 700; text-align: center; line-height: 46px; box-shadow: 0 0 0 4px #fff, 0 2px 8px rgba(0,0,0,.35); }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; margin-top: 22px; font-size: 24px; }
+  .legend div { display: flex; gap: 12px; align-items: flex-start; }
+  .legend i { flex: none; width: 34px; height: 34px; margin-top: 4px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-weight: 700; font-size: 19px; text-align: center; line-height: 34px; }
+  table { width: 100%; border-collapse: collapse; background: var(--paper); border-radius: 16px; overflow: hidden; font-size: 24px; }
+  th, td { padding: 14px 20px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); font-size: 24px; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .tag { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 20px; font-weight: 600; }
+  .tag.rec { background: #e8f5e9; color: var(--green); }
+  .tag.vpn { background: #fff3ec; color: var(--red); }
+  .tag.free { background: var(--blue-soft); color: var(--blue); }
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .faq div { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: 23px; line-height: 1.55; }
+  .faq b { display: block; margin-bottom: 4px; font-size: 25px; }
+  code { font: 21px/1.4 ui-monospace, Menlo, monospace; background: #f1efe9; padding: 2px 8px; border-radius: 6px; }
+  .foot { margin-top: 44px; font-size: 20px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>课堂实时导图 · 使用说明<small>上课时把老师讲的内容整理成大纲、术语和关系，帮你跟上、课后复习。不用安装，浏览器打开就能用。</small></h1>
+  <div class="link"><b>在电脑上用 Chrome 或 Edge 打开（需要麦克风）</b>https://kingbo1129.github.io/lecture-live-map/</div>
+
+  <h2><span>1</span>四步开始</h2>
+  <div class="steps">
+    <div class="step"><i>1</i><h3>先开 VPN</h3><p>代理要开<b>系统代理</b>或 TUN 模式，Chrome 不认终端里的代理设置。</p></div>
+    <div class="step"><i>2</i><h3>打开链接</h3><p>第一次打开是空的，点左上角 <b>课件</b>，选择发给你的 <b>course_package.json</b>。</p></div>
+    <div class="step"><i>3</i><h3>选一档大脑</h3><p>点顶部 <b>大脑</b> 那一项，选一种整理方式，<b>保存设置</b>（见第 3 节）。</p></div>
+    <div class="step"><i>4</i><h3>开始上课</h3><p>点 <b>开始上课</b>，浏览器问麦克风时选“允许”，然后正常听课。</p></div>
+  </div>
+  <div class="warn">课前先点一次“麦克风”里的 <b>测试麦克风</b>：如果提示连不上谷歌，回去检查 VPN 是不是系统代理模式。</div>
+
+  <h2><span>2</span>页面上看什么</h2>
+  <div class="shot">
+    <img src="screenshot.png" alt="上课中的页面">
+    <!-- 下面每个 .mark 是一个编号圈：left / top 是它在截图里的位置，改数字就能挪 -->
+    <div class="mark" style="left:40px;   top:41px">1</div>
+    <div class="mark" style="left:650px;  top:41px">2</div>
+    <div class="mark" style="left:1253px; top:41px">6</div>
+    <div class="mark" style="left:667px; top:103px">7</div>
+    <div class="mark" style="left:296px; top:400px">3</div>
+    <div class="mark" style="left:987px; top:213px">4</div>
+    <div class="mark" style="left:987px; top:344px">5</div>
+    <div class="mark" style="left:987px; top:480px">8</div>
+    <div class="mark" style="left:720px; top:720px">9</div>
+  </div>
+  <div class="legend">
+    <div><i>1</i><span><b>课件</b>：打开课程包文件，或填一个课程包网址</span></div>
+    <div><i>2</i><span><b>上课中</b>：旁边是已录时长和“正在听…”；下课点右上角 <b>结束上课</b></span></div>
+    <div><i>3</i><span><b>大纲树</b>：以课件章节为骨架，高亮的是老师正在讲的位置；点节点看解释</span></div>
+    <div><i>4</i><span><b>当前讲解点</b>：老师刚讲的那一段，一句话概括 + 新术语</span></div>
+    <div><i>5</i><span><b>关系链</b>：讲到因果、对比、步骤时自动出现</span></div>
+    <div><i>6</i><span><b>导图视图</b>：把大纲切换成思维导图的样子</span></div>
+    <div><i>7</i><span><b>状态条</b>：设备 / 识别 / 大脑 / 麦克风，点每一项可以查看和调整</span></div>
+    <div><i>8</i><span><b>我的标记</b>：随手标“重点”或“没听懂”，课后对着复习</span></div>
+    <div><i>9</i><span><b>滚动字幕</b>：老师正在说的话；虚线下划线的词是程序纠正过的术语</span></div>
+  </div>
+
+  <h2><span>3</span>大脑怎么选</h2>
+  <table>
+    <tr><th>选项</th><th>需要什么</th><th>效果</th><th>适合谁</th></tr>
+    <tr><td>不用大脑</td><td>什么都不用</td><td>只有字幕和当前课件页</td><td>先试试看、或者不想折腾</td></tr>
+    <tr><td>浏览器自带模型 <span class="tag free">免费</span> <span class="tag vpn">要 VPN</span></td><td>首次下载约 1 GB，电脑要支持 WebGPU（近几年的电脑一般都行）</td><td>整理较粗、较慢，每段话要等十几秒</td><td>没有 API 密钥的人</td></tr>
+    <tr><td>云端大模型 <span class="tag rec">推荐</span></td><td>自己的 API 密钥（OpenAI 兼容接口）</td><td>整理最准，速度快</td><td>有密钥、想要最好效果的人</td></tr>
+    <tr><td>本地模型（Ollama）</td><td>电脑上装了 Ollama，并设 <code>OLLAMA_ORIGINS=https://kingbo1129.github.io</code></td><td>看模型大小，一般够用</td><td>本来就在用 Ollama 的人</td></tr>
+  </table>
+
+  <h2><span>4</span>常见问题</h2>
+  <div class="faq">
+    <div><b>字幕一直不出，或提示网络错误</b>Chrome / Edge 的识别要连谷歌：开 VPN，并确认是系统代理或 TUN 模式，然后刷新页面。</div>
+    <div><b>浏览器自带模型下载不动</b>模型在 huggingface.co 上，同样要先开 VPN；点“现在下载并装载”再试。</div>
+    <div><b>浏览器问麦克风，点错了拒绝</b>点地址栏左边的锁（或“设置”图标），把麦克风改回“允许”，再刷新。</div>
+    <div><b>大纲里老师讲的位置不对</b>课件页是按内容匹配或按大纲位置推断的，以课件原文为准；可以在节点上手动标记。</div>
+    <div><b>密钥安全吗</b>云端密钥只存在你自己这台电脑的浏览器里，不会上传到别处；“清除已保存的密钥”随时可删。</div>
+    <div><b>课中刷新了页面</b>同一个浏览器里会自动接回这节课的进度；换电脑或清了浏览器数据就接不回来。</div>
+  </div>
+
+  <div class="foot">课堂实时导图 · 课件大纲只在你自己的浏览器里处理，不会上传 · 使用问题找分享链接给你的人</div>
+</div>
+</body>
+</html>
