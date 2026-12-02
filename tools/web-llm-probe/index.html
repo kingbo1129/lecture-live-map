@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>web-llm probe</title></head>
+<body style="font: 14px/1.5 system-ui">
+<pre id="out"></pre>
+<script type="module">
+import * as webllm from "/node_modules/@mlc-ai/web-llm/lib/index.js";
+
+// 两种用法：
+//   不带 eval：跑内置的速度测试（造几句短话，看每次调用多久）
+//   ?eval=1：只把模型装好，然后等外面的脚本通过 window.ask(messages, maxTokens) 逐批送材料过来
+const q = new URLSearchParams(location.search);
+const id = q.get("model") || "Qwen3-0.6B-q4f16_1-MLC";
+const evalMode = q.get("eval") === "1";
+const sizes = (q.get("chars") || "300,1200,2500").split(",").map(Number);
+const outEl = document.getElementById("out");
+window.__probe = { lines: [], done: false };
+window.__engine_state = { ready: false };
+function log(...a) {
+  const line = a.join(" ");
+  window.__probe.lines.push(line);
+  outEl.textContent += line + "\n";
+  console.log("[probe]", ...a);
+}
+
+// 造一段像课堂上下文的长文本：章节标题加讲解句，长度可控
+function makeText(n) {
+  const heads = ["监督学习", "决策树", "K 近邻", "过拟合", "交叉验证", "特征缩放", "模型评估", "线性回归", "代价函数", "梯度下降"];
+  const body = ["这一节我们讲的是机器学习里最常用的一种方法。", "老师先给了一个例子，然后用例子引出定义。",
+    "这里要注意它和上一节课讲的内容之间的联系。", "课本上对应的页码是第三章第四节。"];
+  let text = "", i = 0;
+  while (text.length < n) {
+    text += (i % 4 === 0 ? "【" + heads[(i / 4) % heads.length | 0] + "】" : "") + body[i % body.length];
+    i++;
+  }
+  return text.slice(0, n);
+}
+
+// 外面的脚本调用：把一段对话交给模型，返回回答和用量
+window.ask = async (messages, maxTokens) => {
+  try {
+    const t0 = performance.now();
+    const res = await engine.chat.completions.create({ messages, temperature: 0.2, max_tokens: maxTokens || 320 });
+    const u = res.usage || {};
+    return { content: res.choices?.[0]?.message?.content || "", prompt_tokens: u.prompt_tokens ?? 0,
+             completion_tokens: u.completion_tokens ?? 0, ms: Math.round(performance.now() - t0) };
+  } catch (e) {
+    return { error: String((e && e.message) || e).slice(0, 300) };
+  }
+};
+
+let engine = null;
+try {
+  const adapter = await navigator.gpu?.requestAdapter();
+  if (!adapter) throw new Error("没有 WebGPU 适配器：这台浏览器或这台电脑不支持");
+  const info = adapter.info || await adapter.requestAdapterInfo();
+  log("adapter", JSON.stringify({ vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description }));
+
+  const base = webllm.prebuiltAppConfig.model_list.find((m) => m.model_id === id);
+  if (!base) throw new Error("不认识的模型：" + id);
+  const entry = {
+    ...base,
+    // 模型文件：默认从本地服务器取（先用 fetch_model.py 下好；浏览器里直接从镜像下会卡住）；source=mirror 时走国内镜像。
+    // 运行库：原地址 raw.githubusercontent.com 直连不通，放到自己服务器上。
+    model: q.get("source") === "mirror"
+      ? base.model.replace("https://huggingface.co/", "https://hf-mirror.com/")
+      : location.origin + "/models/" + id,  // 必须是完整地址；WebLLM 会在后面自动接 /resolve/main/
+    model_lib: "/libs/" + base.model_lib.split("/").pop(),
+  };
+  log("context_window_size", entry.overrides?.context_window_size ?? "(默认)");
+
+  let lastPct = -1;
+  const t0 = performance.now();
+  { // 调试：哪个文件进缓存失败了
+    const _add = Cache.prototype.add;
+    Cache.prototype.add = function (req) {
+      return _add.call(this, req).catch((e) => { log("cache.add failed:", typeof req === "string" ? req : req.url); throw e; });
+    };
+  }
+  engine = await webllm.CreateMLCEngine(id, { appConfig: { model_list: [entry] }, initProgressCallback: (p) => {
+    const pct = Math.round((p.progress || 0) * 10);
+    if (pct !== lastPct) { lastPct = pct; log("下载/载入", p.text.slice(0, 80)); }
+  }, logLevel: "ERROR" });
+  const loadS = ((performance.now() - t0) / 1000).toFixed(1);
+  log("load_s", loadS);
+  window.__engine_state = { ready: true, load_s: loadS };
+
+  if (!evalMode) {
+    for (const chars of sizes) {
+      const text = makeText(chars);
+      const messages = [
+        { role: "system", content: "/no_think\n你是课堂助手。只输出 JSON，不要解释，不要思考过程。" },
+        { role: "user", content: "大纲与候选节点：\n" + text + "\n\n老师说：老师刚才用决策树的例子讲了过拟合，要注意交叉验证。\n请输出 JSON：{\"at\": \"最相关的标题\", \"point\": \"一句话讲解点\"}" },
+      ];
+      const r = await window.ask(messages, 150);
+      if (r.error) { log("ERROR", r.error); continue; }
+      log(`call chars=${chars} prompt_tokens=${r.prompt_tokens} out_tokens=${r.completion_tokens} ${(r.ms / 1000).toFixed(2)}s`);
+      log("  output:", JSON.stringify(r.content.slice(0, 200)));
+    }
+  }
+} catch (e) {
+  log("ERROR", String((e && e.stack) || e).slice(0, 600));
+  window.__engine_state = { ready: false, error: String((e && e.message) || e) };
+}
+window.__probe.done = true;
+</script>
+</body>
+</html>
