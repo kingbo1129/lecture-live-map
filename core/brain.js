@@ -331,15 +331,24 @@ export class OllamaBrain extends ChatBrain {
     this.model = model;
   }
 
+  /** 模型列表；连不上时返回 null（空列表和连不上是两回事，要说清楚）。 */
   async models() {
     try {
       return ((await fetchJson(`${this.url}/api/tags`, {}, 5000)).models || []).map((m) => m.name || "");
-    } catch { return []; }
+    } catch { return null; }
+  }
+
+  // Ollama 默认只允许本机的网页（localhost / 127.0.0.1）访问；从在线地址用要放开来源。
+  static originHint() {
+    const origin = typeof location !== "undefined" ? location.origin : "";
+    return `网页从 ${origin || "这个地址"} 访问 Ollama，默认只允许 localhost 来源。请启动 Ollama 时设置环境变量 OLLAMA_ORIGINS=${origin || "*"}` +
+      "（例如：OLLAMA_ORIGINS=* ollama serve），然后刷新模型列表。用本地助手打开的页面不受影响。";
   }
 
   async ping() {
     const names = await this.models();
-    if (!names.length) return [false, "Ollama 里没有任何模型，请先拉取一个模型（也可能是 Ollama 不允许网页访问，见下方说明）"];
+    if (names === null) return [false, `连不上 Ollama（${this.url}）。${OllamaBrain.originHint()}`];
+    if (!names.length) return [false, "Ollama 里没有任何模型，请先拉取一个模型"];
     if (this.model && !names.some((n) => n === this.model || n.split(":")[0] === this.model)) {
       return [false, `Ollama 里没有模型 ${this.model}，现有：${names.join(", ")}`];
     }
