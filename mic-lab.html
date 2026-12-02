@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-width=1">
+<title>麦克风试验台</title>
+<style>
+  body { font: 15px/1.6 system-ui, -apple-system, "PingFang SC", sans-serif; margin: 24px auto; max-width: 860px; padding: 0 16px; color: #1f2329; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .note { color: #646a73; font-size: 13px; margin-bottom: 16px; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #c9cdd4; background: #f5f6f7; cursor: pointer; margin-right: 8px; }
+  button.primary { background: #3370ff; border-color: #3370ff; color: #fff; }
+  #state { margin: 12px 0; font-weight: 600; }
+  #partial { background: #fff8e6; border-radius: 8px; padding: 10px 14px; min-height: 44px; }
+  #log { background: #f5f6f7; border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; min-height: 220px; font: 13px/1.6 ui-monospace, Menlo, monospace; margin-top: 12px; }
+  .fix { text-decoration: underline dotted #d83931; }
+</style>
+</head>
+<body>
+<h1>麦克风试验台</h1>
+<p class="note">只测“浏览器自带语音识别 → 切句 → 纠正术语 → 攒批”这一段，不叫大脑。按“开始”后念一段课堂内容。</p>
+<p class="note" id="support"></p>
+<button class="primary" id="btn">开始</button>
+<div id="state">未开始</div>
+<div id="partial"></div>
+<div id="log"></div>
+
+<script type="module">
+import { Brain } from "./core/brain.js";
+import { BrowserSpeech, connectSpeech, speechSupported } from "./core/asr-browser.js";
+import { LiveOrganizer, MIN_CHARS_FOR_BRAIN } from "./core/live-core.js";
+import { makeCourse } from "./core/course.js";
+
+const $ = (id) => document.getElementById(id);
+const log = (line) => { $("log").textContent += line + "\n"; };
+$("support").textContent = speechSupported()
+  ? "这个浏览器有自带语音识别（Chrome / Edge 要经代理连谷歌；Safari 走苹果）"
+  : "这个浏览器没有自带语音识别（Firefox 等需要本地助手）";
+
+const params = new URLSearchParams(location.search);
+let org = null, speech = null;
+
+async function build() {
+  let pkg = { id: "empty", title: "空课程", outline: [], glossary: [], pages: [], slide_count: 0 };
+  const courseId = params.get("course");
+  if (courseId) {
+    const res = await fetch(`/api/course?id=${encodeURIComponent(courseId)}`);
+    if (res.ok) pkg = await res.json();
+    else log(`课程包没取到（${res.status}），用空课程`);
+  }
+  org = new LiveOrganizer(makeCourse(pkg), new Brain(), { emit: (e) => {
+    if (e.type === "sentence") log(`[${e.idx}] ${e.t_start}s ${e.raw}` + (e.changes.length ? `   ← 改了：${e.changes.map((c) => c.from + "→" + c.to).join("，")}` : ""));
+    else if (e.type === "status") $("state").textContent = e.message || e.status;
+    else if (e.type === "asr_error") { $("state").textContent = e.message; log("识别出错：" + e.message); }
+  } });
+  speech = connectSpeech(org, new BrowserSpeech({ lang: "zh-CN" }));
+  speech.onPartial = (text) => { $("partial").textContent = text; };
+  org.start();
+  window.__mic = { org, speech };
+}
+
+$("btn").onclick = async () => {
+  if (!org) { $("state").textContent = "正在读取课程包…"; await build(); }
+  if (speech.running) { speech.stop(); $("btn").textContent = "开始"; $("state").textContent = "已停止"; return; }
+  $("btn").textContent = "停止";
+  $("state").textContent = "正在打开麦克风…";
+  const ok = await speech.start();
+  if (!ok) $("btn").textContent = "开始";
+};
+window.__micReady = true;
+</script>
+</body>
+</html>

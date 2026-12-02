@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大脑试验台</title>
+<style>
+  body { font: 15px/1.6 system-ui, -apple-system, "PingFang SC", sans-serif; margin: 24px auto; max-width: 860px; padding: 0 16px; color: #1f2329; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .note { color: #646a73; font-size: 13px; margin-bottom: 16px; }
+  fieldset { border: 1px solid #dee0e3; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  label { margin-right: 14px; }
+  input, select { font: inherit; padding: 4px 8px; border: 1px solid #c9cdd4; border-radius: 6px; margin: 2px 6px 2px 0; }
+  input[type="text"] { width: 300px; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #c9cdd4; background: #f5f6f7; cursor: pointer; margin-right: 8px; }
+  button.primary { background: #3370ff; border-color: #3370ff; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  #cloud, #ollama { display: none; }
+  .row { margin: 10px 0; }
+  #log { background: #f5f6f7; border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; min-height: 220px; font: 13px/1.6 ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<h1>大脑试验台</h1>
+<p class="note">在真实浏览器里试三档大脑能不能用：浏览器自带的模型、云端接口、本地 Ollama。每档选好后先“装载”，再“试一句”。</p>
+
+<fieldset>
+  <legend>选一档</legend>
+  <label><input type="radio" name="tier" value="web" checked> 浏览器自带模型（Qwen3.5 2B，首次约 1 GB，较粗、较慢）</label>
+  <label><input type="radio" name="tier" value="cloud"> 云端接口（自己填密钥）</label>
+  <label><input type="radio" name="tier" value="ollama"> 本地 Ollama</label>
+</fieldset>
+
+<div id="cloud">
+  <div class="row">服务商
+    <select id="provider"></select>
+    模型 <input type="text" id="model" placeholder="模型名">
+  </div>
+  <div class="row">接口地址 <input type="text" id="url" placeholder="https://…/v1"></div>
+  <div class="row">密钥 <input type="password" id="key" placeholder="只留在本机浏览器里，不上传"></div>
+</div>
+<div id="ollama">
+  <div class="row">地址 <input type="text" id="ourl" value="http://localhost:11434">
+  模型 <input type="text" id="omodel" placeholder="留空用 Ollama 里第一个模型"></div>
+  <p class="note">网页直接访问 Ollama 需要它允许网页所在地址：启动 Ollama 前设置 <code>OLLAMA_ORIGINS=*</code>。在 localhost 页面上一般不用设。</p>
+</div>
+
+<div class="row">
+  <button id="load" class="primary">装载</button>
+  <button id="think">试一句</button>
+  <span id="status"></span>
+</div>
+<div id="log"></div>
+
+<script type="module">
+import { CLOUD_PRESETS, makeBrain } from "/core/brain.js";
+import { DEFAULT_WEB_MODEL, WEB_MODELS, loadWebBrain } from "/core/webllm.js";
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+const state = { brain: null, tier: "web", loading: false, lastContext: null };
+window.__lab = { ready: false, state, log: [] };
+function log(...a) {
+  const line = a.join(" ");
+  window.__lab.log.push(line);
+  logEl.textContent += line + "\n";
+  console.log("[lab]", ...a);
+}
+const setStatus = (t) => { $("status").textContent = t; };
+
+for (const [k, p] of Object.entries(CLOUD_PRESETS)) {
+  $("provider").add(new Option(p.label, k));
+}
+function providerChanged() {
+  const p = CLOUD_PRESETS[$("provider").value];
+  $("url").value = p.url;
+  $("model").placeholder = p.example;
+}
+$("provider").onchange = providerChanged;
+providerChanged();
+
+function tier() { return document.querySelector("input[name=tier]:checked").value; }
+function cfg() {
+  if (state.tier === "cloud") return { url: $("url").value.trim(), key: $("key").value.trim(), model: $("model").value.trim() };
+  if (state.tier === "ollama") return { url: $("ourl").value.trim() || "http://localhost:11434", model: $("omodel").value.trim() };
+  return {};
+}
+for (const r of document.querySelectorAll("input[name=tier]")) {
+  r.onchange = () => {
+    state.tier = r.value;
+    $("cloud").style.display = r.value === "cloud" ? "block" : "none";
+    $("ollama").style.display = r.value === "ollama" ? "block" : "none";
+    state.brain = null;
+    setStatus("");
+  };
+}
+
+window.__lab.load = async () => {
+  if (state.loading) return { error: "正在装载" };
+  state.loading = true;
+  $("load").disabled = true;
+  const t0 = performance.now();
+  try {
+    if (state.tier === "web") {
+      log(`装载浏览器自带模型 ${WEB_MODELS[DEFAULT_WEB_MODEL].label}（首次要下载 ${WEB_MODELS[DEFAULT_WEB_MODEL].download}）…`);
+      state.brain = await loadWebBrain({ onProgress: (p) => setStatus(p.text.slice(0, 60)) });
+    } else {
+      state.brain = makeBrain(state.tier, cfg());
+    }
+    const [ok, msg] = await state.brain.ping();
+    log(`装载${ok ? "完成" : "有问题"}（${((performance.now() - t0) / 1000).toFixed(1)} 秒）：${msg}`);
+    setStatus(ok ? "可用" : "不可用");
+    return { ok, msg, seconds: (performance.now() - t0) / 1000 };
+  } catch (e) {
+    log("装载失败：" + (e.message || e));
+    setStatus("不可用");
+    return { ok: false, msg: String(e.message || e) };
+  } finally {
+    state.loading = false;
+    $("load").disabled = false;
+  }
+};
+$("load").onclick = window.__lab.load;
+
+// 用一段真实材料试一次大脑。材料由外面传进来（tools/web_brain_test.py），页面上没有时用一句示意。
+window.__lab.think = async (ctx) => {
+  if (!state.brain) return { error: "还没有装载" };
+  const context = ctx || state.lastContext || {
+    known_nodes: ["sec-nn", "sec-limits"], known_terms: [], titles: { "sec-nn": [null, "人工神经网络"], "sec-limits": [null, "能力与局限"] },
+    course_title: "示意课程", outline: [{ id: "sec-nn", title: "人工神经网络", parent: null, explain: "多层网络逐层提取特征" },
+      { id: "sec-limits", title: "能力与局限", parent: null, explain: "模型很难做到完全准确" }],
+    glossary: [], nodes_added_in_class: [], previous_node: null, slide: null, candidates: [], recent_relations: [], possible_mishearings: [],
+    already_shown_terms: [], new_sentences: [{ n: 1, text: "神经网络可以想象成很多层筛子，一层一层把特征筛出来，最后再判断。" }] };
+  const t0 = performance.now();
+  const [entry, stats] = await state.brain.think(context);
+  const sec = ((performance.now() - t0) / 1000).toFixed(1);
+  if (entry) log(`试一句（${sec} 秒，读了 ${stats.read_tokens || "?"}、写了 ${stats.write_tokens || "?"} tokens）→ 高亮 ${entry.at}：${entry.point}`);
+  else log(`试一句失败（${sec} 秒）：${stats.error}`);
+  return { entry, stats, seconds: Number(sec) };
+};
+$("think").onclick = () => window.__lab.think();
+window.__lab.ready = true;
+</script>
+</body>
+</html>

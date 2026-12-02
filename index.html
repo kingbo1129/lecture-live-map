@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>课堂实时导图</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-group">
+      <button id="btn-picker" class="btn" title="换一门课，或上传新的课件">课件</button>
+      <span id="course-title" class="course-title">加载中…</span>
+      <span class="pill" id="mode-pill">回放模式</span>
+    </div>
+
+    <div class="seg" role="tablist" aria-label="模式">
+      <button id="tab-live" role="tab">上课</button>
+      <button id="tab-replay" role="tab">回放</button>
+    </div>
+
+    <div class="bar-group live-controls" id="live-controls" hidden>
+      <button id="btn-live" class="btn btn-primary">开始上课</button>
+      <span id="live-clock" class="mono">00:00</span>
+      <span class="vu" title="麦克风音量" aria-label="麦克风音量"><i id="vu-bar"></i></span>
+      <span id="live-status" class="live-status">还没开始。</span>
+    </div>
+
+    <div class="bar-group player" id="replay-controls">
+      <button id="btn-play" class="btn btn-primary">播放</button>
+      <span id="clock" class="mono">00:00</span>
+      <input id="progress" type="range" min="0" max="1000" value="0" aria-label="回放进度">
+      <span id="clock-total" class="mono muted">00:00</span>
+      <label class="speed">倍速
+        <select id="speed">
+          <option value="1">1×</option>
+          <option value="4">4×</option>
+          <option value="8" selected>8×</option>
+          <option value="16">16×</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="bar-group">
+      <button id="slide-chip" class="chip" title="点击查看整页课件">
+        <img id="slide-thumb" alt="" hidden>
+        <span class="chip-text">相关课件页 <b id="slide-no">—</b><small id="slide-how"></small></span>
+      </button>
+      <button id="btn-view" class="btn">导图视图</button>
+      <button id="btn-end" class="btn btn-danger">结束上课</button>
+    </div>
+  </header>
+
+  <nav class="strip" id="strip" hidden aria-label="课前检查状态">
+    <button class="schip" data-sec="device"><i class="dot"></i><b>设备</b><span>检查中…</span></button>
+    <button class="schip" data-sec="asr"><i class="dot"></i><b>识别</b><span>检查中…</span></button>
+    <button class="schip" data-sec="brain"><i class="dot"></i><b>大脑</b><span>检查中…</span></button>
+    <button class="schip" data-sec="mic"><i class="dot"></i><b>麦克风</b><span>未测试</span></button>
+    <span class="hint">点每一项可以查看和调整</span>
+  </nav>
+
+  <main class="grid">
+    <section class="card outline-card">
+      <h3 id="outline-title">课程大纲 <span class="hint">点节点看解释，点箭头展开或收起</span></h3>
+      <div id="tree" class="tree"></div>
+      <div id="mindmap-wrap" class="mindmap-wrap" hidden>
+        <svg id="mindmap" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <div class="col">
+      <section class="card">
+        <h3>当前讲解点</h3>
+        <p id="point" class="point muted">还没有开始。</p>
+        <div id="term-card" class="term-card" hidden>
+          <div class="term-label">新术语</div>
+          <div id="term-list"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>关系链 <span class="hint">老师讲到因果、对比或步骤时出现</span></h3>
+        <div id="relations" class="relations muted">还没有。</div>
+      </section>
+
+      <section class="card marks-card">
+        <h3>我的标记</h3>
+        <div class="marks-actions">
+          <button id="mark-key" class="btn">标记此刻：重点</button>
+          <button id="mark-confused" class="btn">标记此刻：没听懂</button>
+          <span class="hint">也可以在节点上点开后再标记</span>
+        </div>
+        <ul id="marks" class="marks muted"><li>还没有标记。</li></ul>
+      </section>
+    </div>
+  </main>
+
+  <section class="card caption-card">
+    <h3>老师正在说 <span class="hint">带虚线下划线的词是程序纠正过的术语，鼠标停上去看原转写</span></h3>
+    <div id="captions" class="captions muted">点上方“播放”开始回放。</div>
+  </section>
+
+  <aside id="drawer" class="drawer" hidden aria-label="节点解释">
+    <div class="drawer-head">
+      <div>
+        <div id="drawer-src" class="term-label"></div>
+        <h2 id="drawer-title"></h2>
+      </div>
+      <button id="drawer-close" class="btn" aria-label="关闭">关闭</button>
+    </div>
+    <div class="drawer-body">
+      <section>
+        <h3>一句话解释</h3>
+        <p id="drawer-explain" class="explain"></p>
+      </section>
+      <section id="drawer-pages-section">
+        <h3>课件原文</h3>
+        <div id="drawer-pages"></div>
+      </section>
+      <section id="drawer-speech-section">
+        <h3>老师原话 <span class="hint">术语已纠正</span></h3>
+        <div id="drawer-speech"></div>
+      </section>
+    </div>
+    <div class="drawer-foot">
+      <button id="drawer-mark-key" class="btn">标记为重点</button>
+      <button id="drawer-mark-confused" class="btn">标记为没听懂</button>
+    </div>
+  </aside>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-body">
+      <div class="modal-head">
+        <strong id="modal-title"></strong>
+        <button id="modal-close" class="btn">关闭</button>
+      </div>
+      <img id="modal-img" alt="课件整页">
+      <ul id="modal-points"></ul>
+    </div>
+  </div>
+
+  <div id="picker" class="modal" hidden>
+    <div class="modal-body modal-small">
+      <div class="modal-head">
+        <strong>选择课件</strong>
+        <button id="picker-close" class="btn">关闭</button>
+      </div>
+      <ul id="picker-list" class="picker-list"></ul>
+      <div class="picker-upload" id="picker-upload-helper">
+        <p class="muted">上传新的课件（PDF、PPTX、Word），程序自动生成大纲、每页关键词和术语表。有书签或章节页的课件效果最好。</p>
+        <div class="row">
+          <input id="upload-file" type="file" accept=".pdf,.pptx,.docx">
+          <input id="upload-teacher" type="text" placeholder="老师（可不填）" maxlength="40">
+          <button id="upload-btn" class="btn btn-primary">上传并生成</button>
+        </div>
+        <p id="upload-status" class="muted"></p>
+        <p class="muted">上传后会跳到这门课。上课过程中不能换课件。</p>
+      </div>
+      <div class="picker-upload" id="picker-upload-web" hidden>
+        <p class="muted">打开课前准备好的课程包（course_package.json）：带大纲、每页关键词和术语表。有本地助手的电脑可以直接上传课件生成；这台电脑上没有本地助手。</p>
+        <div class="row">
+          <input id="pkg-file" type="file" accept=".json,application/json">
+          <button id="pkg-open" class="btn btn-primary">打开课程包</button>
+        </div>
+        <div class="row">
+          <input id="pkg-url" type="text" placeholder="或填课程包的网址（https://…/course_package.json）" spellcheck="false">
+          <button id="pkg-fetch" class="btn">从网址加载</button>
+        </div>
+        <p id="pkg-status" class="muted"></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="end-panel" class="modal" hidden>
+    <div class="modal-body modal-small">
+      <h2>本次课程小结</h2>
+      <ul id="end-stats" class="stats"></ul>
+      <div class="marks-actions">
+        <button id="end-restart" class="btn">从头回放</button>
+        <button id="end-close" class="btn btn-primary">留在这个页面</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="setup" class="modal" hidden>
+    <div class="modal-body setup">
+      <div class="modal-head">
+        <strong>课前检查</strong>
+        <button id="setup-close" class="btn">关闭</button>
+      </div>
+
+      <section id="sec-device">
+        <h3>这台电脑</h3>
+        <p id="device-line"></p>
+        <p id="device-advice" class="muted"></p>
+      </section>
+
+      <section id="sec-mic">
+        <h3>麦克风 <span class="hint">声音只在本机处理，不会上传</span></h3>
+        <div class="row">
+          <button id="mic-test" class="btn">测试麦克风</button>
+          <button id="mic-stop" class="btn btn-primary" hidden>停止并识别</button>
+          <span id="mic-timer" class="mono" hidden>0.0 s</span>
+        </div>
+        <div class="vu big"><i id="vu-big"></i></div>
+        <p id="mic-result" class="muted">还没有测试。点“测试麦克风”，像上课一样说两三句话，再点“停止并识别”。</p>
+      </section>
+
+      <section id="sec-asr">
+        <h3>声音识别 <span class="hint">在本机进行，不需要联网</span></h3>
+        <div class="row">
+          <label>模型 <select id="asr-model"></select></label>
+          <label>用 <select id="asr-device">
+            <option value="cpu">处理器</option>
+            <option value="mps">图形处理器</option>
+          </select></label>
+          <label>语言 <select id="asr-lang">
+            <option value="zh">中文</option>
+            <option value="en">English</option>
+            <option value="auto">自动</option>
+          </select></label>
+        </div>
+        <p id="asr-status" class="muted"></p>
+      </section>
+
+      <section id="sec-brain">
+        <h3>大脑 <span class="hint">把讲解整理成大纲、术语和关系</span></h3>
+        <div class="row wrap">
+          <label class="radio"><input type="radio" name="brain" value="cloud"> 云端大模型（填自己的 API）</label>
+          <label class="radio" id="radio-web" hidden><input type="radio" name="brain" value="web"> 浏览器自带模型（不花钱，较粗、较慢）</label>
+          <label class="radio"><input type="radio" name="brain" value="ollama"> 本地模型（Ollama）</label>
+          <label class="radio"><input type="radio" name="brain" value="none"> 不用大脑，只出字幕和课件页</label>
+          <label class="radio disabled"><input type="radio" name="brain" value="agent" disabled> 你的 agent（还没接入）</label>
+        </div>
+        <div id="brain-web" hidden>
+          <p class="muted" id="brain-web-note"></p>
+          <div class="row">
+            <label>模型 <select id="web-model"></select></label>
+            <button id="web-load" class="btn">现在下载并装载（约 1 GB）</button>
+          </div>
+          <p id="web-status" class="muted"></p>
+        </div>
+        <div id="brain-ollama">
+          <div class="row">
+            <label>地址 <input id="brain-url" type="text" spellcheck="false"></label>
+            <label>模型 <select id="brain-model"></select></label>
+            <button id="brain-refresh" class="btn">刷新</button>
+          </div>
+        </div>
+        <div id="brain-cloud">
+          <div class="row">
+            <label>服务商 <select id="cloud-provider"></select></label>
+            <label>接口地址 <input id="cloud-url" type="text" spellcheck="false"></label>
+          </div>
+          <div class="row">
+            <label>密钥 <input id="cloud-key" type="password" spellcheck="false" autocomplete="off"></label>
+            <label>模型 <input id="cloud-model" type="text" spellcheck="false" list="cloud-model-list"></label>
+            <datalist id="cloud-model-list"></datalist>
+            <button id="cloud-refresh" class="btn">读取模型列表</button>
+            <button id="cloud-clear" class="btn" hidden>清除已保存的密钥</button>
+          </div>
+          <p class="muted">密钥只保存在这台电脑上，不会显示在页面上。用云端大脑时，老师的话会以文字形式发给这家服务商，费用走你自己的账号。</p>
+        </div>
+        <div class="row">
+          <button id="brain-test" class="btn">测试大脑</button>
+        </div>
+        <p id="brain-status" class="muted"></p>
+        <p id="brain-result" class="muted">测试会发一句示例讲解给大脑，看它能不能整理出结构。</p>
+      </section>
+
+      <div class="row foot">
+        <button id="setup-save" class="btn btn-primary">保存设置</button>
+        <span id="setup-note" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
