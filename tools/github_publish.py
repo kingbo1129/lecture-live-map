@@ -51,11 +51,19 @@ def api(method, path, body=None, raw=None, ctype="application/json", headers=Non
     def parse(data):
         try: return json.loads(data)
         except ValueError: return None
-    try:
-        with urllib.request.urlopen(req, timeout=900) as res:
-            return res.status, parse(res.read()), dict(res.headers)
-    except urllib.error.HTTPError as exc:
-        return exc.code, parse(exc.read()) or {}, dict(exc.headers)
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=1800) as res:
+                return res.status, parse(res.read()), dict(res.headers)
+        except urllib.error.HTTPError as exc:
+            return exc.code, parse(exc.read()) or {}, dict(exc.headers)
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+            # 代理偶尔会断开连接（502 Bad Gateway）：等一会儿再试
+            if attempt == 5:
+                return 0, {"message": f"网络错误：{exc}"}, {}
+            wait = 15 * (attempt + 1)
+            print(f"  网络断了（{str(exc)[:80]}），{wait} 秒后重试", flush=True)
+            time.sleep(wait)
 
 
 def repo():
@@ -124,7 +132,7 @@ def step_upload():
             print("  已有", path.name)
             continue
         data = path.read_bytes()
-        for attempt in range(5):
+        for attempt in range(8):
             code, body, _ = api("POST", rel["upload_url"].split("{")[0] + f"?name={path.name}", raw=data, ctype="application/octet-stream")
             if code in (200, 201):
                 print(f"  上传 {path.name}（{len(data) / 1e6:.1f} MB）第 {attempt + 1} 次成功", flush=True)
@@ -132,7 +140,7 @@ def step_upload():
             print(f"  {path.name} 第 {attempt + 1} 次失败（{code}）：{str(body)[:120]}，10 秒后重试", flush=True)
             time.sleep(10)
         else:
-            sys.exit(f"{path.name} 上传失败 5 次，退出")
+            sys.exit(f"{path.name} 上传失败 8 次，退出")
     print("模型文件上传完成")
 
 
