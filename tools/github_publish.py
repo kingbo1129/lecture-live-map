@@ -116,8 +116,23 @@ def step_pages():
     print("网址：", SITE)
 
 
+def curl_upload(url, path, name):
+    """用 curl 上传（urllib 经代理上传时连接总被 502 断开，curl 没有这个问题）。令牌放在临时文件里给 curl 读，不进命令行。"""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".hdr", delete=False) as fh:
+        fh.write(f"Authorization: Bearer {TOKEN}\nContent-Type: application/octet-stream\nUser-Agent: lecture-live-map-publish\n")
+        hdr = fh.name
+    try:
+        r = subprocess.run(["curl", "-s", "-m", "3600", "-X", "POST", "-H", f"@{hdr}", "--data-binary", f"@{path}", "-o", "/dev/null",
+                            "-w", "%{http_code} %{time_total}", url.split("{")[0] + f"?name={name}"], capture_output=True, text=True)
+        code, secs = (r.stdout.split() + ["?", "?"])[:2]
+        return int(code) if code.isdigit() else 0, float(secs) if secs.replace(".", "").isdigit() else 0
+    finally:
+        os.unlink(hdr)
+
+
 def step_upload():
-    files = sorted(p for p in MODEL_DIR.iterdir() if p.is_file())
+    files = sorted((p for p in MODEL_DIR.iterdir() if p.is_file()), key=lambda p: p.stat().st_size)   # 小的先传
     if not files:
         sys.exit(f"没有模型文件：{MODEL_DIR}")
     code, rel, _ = api("GET", f"/repos/{OWNER}/{REPO}/releases/tags/{TAG}")
@@ -126,22 +141,22 @@ def step_upload():
             "body": "网页版“浏览器自带模型”用的文件。标签名固定为 resolve/main，页面按这个名字拼地址，不要改。", "target_commitish": "main"})
         if code not in (200, 201):
             sys.exit(f"建发布失败（{code}）：{rel.get('message')}")
-    have = {a["name"]: a for a in api("GET", f"/repos/{OWNER}/{REPO}/releases/{rel['id']}/assets", None)[1] or []}
+    have = {a["name"]: a for a in api("GET", f"/repos/{OWNER}/{REPO}/releases/{rel['id']}/assets?per_page=100", None)[1] or []}
     for path in files:
         if path.name in have and have[path.name].get("size") == path.stat().st_size:
-            print("  已有", path.name)
+            print("  已有", path.name, flush=True)
             continue
-        data = path.read_bytes()
+        size = path.stat().st_size
         for attempt in range(8):
-            code, body, _ = api("POST", rel["upload_url"].split("{")[0] + f"?name={path.name}", raw=data, ctype="application/octet-stream")
+            code, secs = curl_upload(rel["upload_url"], path, path.name)
             if code in (200, 201):
-                print(f"  上传 {path.name}（{len(data) / 1e6:.1f} MB）第 {attempt + 1} 次成功", flush=True)
+                print(f"  上传 {path.name}（{size / 1e6:.1f} MB）第 {attempt + 1} 次成功，用时 {secs:.0f} 秒", flush=True)
                 break
-            print(f"  {path.name} 第 {attempt + 1} 次失败（{code}）：{str(body)[:120]}，10 秒后重试", flush=True)
+            print(f"  {path.name} 第 {attempt + 1} 次失败（{code}，{secs:.0f} 秒），10 秒后重试", flush=True)
             time.sleep(10)
         else:
             sys.exit(f"{path.name} 上传失败 8 次，退出")
-    print("模型文件上传完成")
+    print("模型文件上传完成", flush=True)
 
 
 def step_status():
