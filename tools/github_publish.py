@@ -1,0 +1,162 @@
+"""GitHub 发布脚本：建仓库、推送、开 GitHub Pages、上传浏览器模型到发布文件。
+
+用法：
+    .venv/bin/python tools/github_publish.py status            看仓库、Pages、发布文件的状态
+    .venv/bin/python tools/github_publish.py create            建公开仓库（已存在就跳过）并推送 main
+    .venv/bin/python tools/github_publish.py pages             把 main 里的 web/ 内容发布到 gh-pages 分支，并开 Pages
+    .venv/bin/python tools/github_publish.py upload-model      把 data/web-models/<模型> 上传到发布文件（标签 resolve/main）
+    .venv/bin/python tools/github_publish.py all
+
+凭据：用 git 自己存的 GitHub 登录（钥匙串里的），脚本不会把令牌打印出来。
+模型放在 GitHub 的“发布文件”（Releases）里：标签名固定为 resolve/main，这样 WebLLM 拼出来的地址
+（.../releases/download/resolve/main/<文件名>）正好对得上。
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OWNER, REPO = "kingbo1129", "lecture-live-map"
+SITE = f"https://{OWNER}.github.io/{REPO}/"
+API = "https://api.github.com"
+MODEL_DIR = ROOT / "data" / "web-models" / "Qwen3.5-2B-q4f16_1-MLC"
+TAG = "resolve/main"
+
+
+def git(*args, check=True, capture=False):
+    return subprocess.run(["git", *args], cwd=ROOT, check=check, text=True, capture_output=capture)
+
+
+def token():
+    out = subprocess.run(["git", "credential", "fill"], cwd=ROOT, input="protocol=https\nhost=github.com\n\n",
+                         text=True, capture_output=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    for line in out.stdout.splitlines():
+        if line.startswith("password="):
+            return line[8:].strip()
+    sys.exit("没有找到 git 保存的 GitHub 登录。先在本机 git 登录一次（或在钥匙串里存好）再运行。")
+
+
+def api(method, path, body=None, raw=None, ctype="application/json", headers=None):
+    req = urllib.request.Request(API + path, method=method, data=raw if raw is not None else (json.dumps(body).encode() if body is not None else None))
+    req.add_header("Authorization", f"Bearer {TOKEN}")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("User-Agent", "lecture-live-map-publish")
+    if raw is not None: req.add_header("Content-Type", ctype)
+    for k, v in (headers or {}).items(): req.add_header(k, v)
+    def parse(data):
+        try: return json.loads(data)
+        except ValueError: return None
+    try:
+        with urllib.request.urlopen(req, timeout=900) as res:
+            return res.status, parse(res.read()), dict(res.headers)
+    except urllib.error.HTTPError as exc:
+        return exc.code, parse(exc.read()) or {}, dict(exc.headers)
+
+
+def repo():
+    code, body, _ = api("GET", f"/repos/{OWNER}/{REPO}")
+    return body if code == 200 else None
+
+
+def step_create():
+    info = repo()
+    if not info:
+        code, body, _ = api("POST", "/user/repos", {"name": REPO, "private": False,
+            "description": "课堂实时导图：上课时实时把老师讲的内容结构化呈现（大纲树、讲解点、术语卡、关系链、字幕）"})
+        if code not in (201,):
+            sys.exit(f"建仓库失败（{code}）：{body.get('message')} {body.get('errors') or ''}")
+        print("已建公开仓库", body["html_url"])
+    else:
+        print("仓库已存在", info["html_url"], "私有" if info["private"] else "公开")
+    git("remote", "remove", "origin", check=False)
+    git("remote", "add", "origin", f"https://github.com/{OWNER}/{REPO}.git")
+    out = git("push", "-u", "origin", "main", capture=True)
+    print(out.stderr.strip().splitlines()[-1] if out.stderr.strip() else "main 已推送")
+
+
+def step_pages():
+    """把 web/ 的内容单独作为一个分支 gh-pages 推上去（GitHub Pages 从这个分支的根目录发布）。"""
+    git("fetch", "-q", "origin")
+    git("branch", "-D", "site-split", check=False)
+    subprocess.run(["git", "subtree", "split", "-P", "web", "-b", "site-split"], cwd=ROOT, check=True, capture_output=True)
+    out = subprocess.run(["git", "log", "--oneline", "origin/gh-pages..site-split"], cwd=ROOT, capture_output=True, text=True) \
+        if git("rev-parse", "-q", "--verify", "origin/gh-pages", check=False).returncode == 0 else None
+    if out is not None and not out.stdout.strip():
+        print("gh-pages 和 web/ 一致，不用推")
+    else:
+        git("push", "-f", "origin", "site-split:refs/heads/gh-pages", capture=True)
+        print("gh-pages 已推送")
+    git("branch", "-D", "site-split", check=False)
+    code, body, _ = api("GET", f"/repos/{OWNER}/{REPO}/pages")
+    if code == 404:
+        code, body, _ = api("POST", f"/repos/{OWNER}/{REPO}/pages", {"source": {"branch": "gh-pages", "path": "/"}})
+        print("开 Pages：", code, body.get("message") or body.get("html_url") or "")
+    elif code == 200:
+        want = {"branch": "gh-pages", "path": "/"}
+        if body.get("source") != want:
+            code, body, _ = api("PUT", f"/repos/{OWNER}/{REPO}/pages", {"source": want})
+            print("Pages 改成从 gh-pages 发布：", code, body.get("message") or "")
+        else:
+            print("Pages 已开着，来源就是 gh-pages")
+    else:
+        print("查 Pages 失败：", code, body)
+    print("网址：", SITE)
+
+
+def step_upload():
+    files = sorted(p for p in MODEL_DIR.iterdir() if p.is_file())
+    if not files:
+        sys.exit(f"没有模型文件：{MODEL_DIR}")
+    code, rel, _ = api("GET", f"/repos/{OWNER}/{REPO}/releases/tags/{TAG}")
+    if code != 200:
+        code, rel, _ = api("POST", f"/repos/{OWNER}/{REPO}/releases", {"tag_name": TAG, "name": "浏览器自带模型 Qwen3.5-2B",
+            "body": "网页版“浏览器自带模型”用的文件。标签名固定为 resolve/main，页面按这个名字拼地址，不要改。", "target_commitish": "main"})
+        if code not in (200, 201):
+            sys.exit(f"建发布失败（{code}）：{rel.get('message')}")
+    have = {a["name"]: a for a in api("GET", f"/repos/{OWNER}/{REPO}/releases/{rel['id']}/assets", None)[1] or []}
+    for path in files:
+        if path.name in have and have[path.name].get("size") == path.stat().st_size:
+            print("  已有", path.name)
+            continue
+        data = path.read_bytes()
+        for attempt in range(5):
+            code, body, _ = api("POST", rel["upload_url"].split("{")[0] + f"?name={path.name}", raw=data, ctype="application/octet-stream")
+            if code in (200, 201):
+                print(f"  上传 {path.name}（{len(data) / 1e6:.1f} MB）第 {attempt + 1} 次成功", flush=True)
+                break
+            print(f"  {path.name} 第 {attempt + 1} 次失败（{code}）：{str(body)[:120]}，10 秒后重试", flush=True)
+            time.sleep(10)
+        else:
+            sys.exit(f"{path.name} 上传失败 5 次，退出")
+    print("模型文件上传完成")
+
+
+def step_status():
+    info = repo()
+    if not info:
+        print("仓库还不存在"); return
+    print("仓库", info["html_url"], "私有" if info["private"] else "公开")
+    code, body, _ = api("GET", f"/repos/{OWNER}/{REPO}/pages")
+    print("Pages：", "没开" if code == 404 else (body.get("html_url"), body.get("source")))
+    code, rel, _ = api("GET", f"/repos/{OWNER}/{REPO}/releases/tags/{TAG}")
+    if code == 200:
+        assets = api("GET", f"/repos/{OWNER}/{REPO}/releases/{rel['id']}/assets?per_page=100", None)[1] or []
+        print("发布文件：", len(assets), "个，共", round(sum(a["size"] for a in assets) / 1e9, 2), "GB")
+    else:
+        print("发布文件：还没有")
+
+
+if __name__ == "__main__":
+    TOKEN = token()
+    steps = {"status": step_status, "create": step_create, "pages": step_pages, "upload-model": step_upload}
+    names = sys.argv[1:] or ["status"]
+    if names == ["all"]:
+        names = ["create", "pages", "upload-model"]
+    for name in names:
+        print(f"== {name}")
+        steps[name]()
