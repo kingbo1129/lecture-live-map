@@ -29,6 +29,7 @@ from .term_corrector import TermCorrector
 
 MIN_CHARS_FOR_BRAIN = 160   # 攒够这么多字就叫一次大脑（约 40 秒的话；看得多一点，判断才准）
 MAX_WAIT_FOR_BRAIN = 12.0   # 或者离这一段第一句出来超过这么多秒（老师停下来不说了，就别再等）
+MIN_BRAIN_CHARS = 25       # 停下来时攒下的话不到这么多字，就不打扰大脑了（太短的话它只能猜），只按内容定位课件页
 MAX_UTTERANCE = 14.0        # 一句话最长这么久，到点强制切开
 LONG_UTTERANCE = 7.0        # 已经说了这么久之后，短一点的停顿就可以切
 MIN_SPEECH = 0.5            # 至少说了这么久才算真的在讲话
@@ -430,7 +431,7 @@ class LiveSession:
                     continue
                 batch, self.pending, self.pending_since = self.pending, [], None
 
-            if self.brain.name == "none":
+            if self.brain.name == "none" or sum(len(s.raw) for s in batch) < MIN_BRAIN_CHARS:
                 self._locate_only(batch)
                 continue
 

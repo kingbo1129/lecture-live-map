@@ -4,6 +4,7 @@
 模型第一次用时自动下载；国内网络默认走镜像，可用环境变量 HF_ENDPOINT 覆盖。
 """
 import os
+import re
 import threading
 import time
 
@@ -57,16 +58,27 @@ class LocalWhisper:
             self._load_locked()
             if self._model is None:
                 raise RuntimeError(self.error or "识别模型没有加载")
+            # 先做静音检测：教室里一直有底噪，一句话的首尾常带着好几秒没人声的杂音，
+            # whisper 对着杂音会编出一串词（“请不吝点赞、订阅”这类），所以只把有人声的部分送去识别
             segments, _ = self._model.transcribe(
                 pcm,
                 language=None if language == "auto" else language,
                 beam_size=1,
-                vad_filter=False,
+                vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 350, "speech_pad_ms": 150},
                 initial_prompt=prompt[:400] or None,
                 condition_on_previous_text=False,
             )
-            return [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()}
-                    for s in segments if s.text.strip()]
+            out = []
+            for s in segments:
+                text = s.text.strip()
+                if text and s.avg_logprob > -1.0 and not HALLUCINATION.search(text):
+                    out.append({"start": round(s.start, 2), "end": round(s.end, 2), "text": text})
+            return out
+
+
+# whisper 在没人声的杂音上常编出来的话（训练数据里的字幕残留），见到就丢掉
+HALLUCINATION = re.compile(r"请不吝|点赞[、,，]?\s*订阅|订阅[、,，]?\s*转发|打赏|字幕由|Amara\.org|明镜与点点")
 
 
 class MissingEngine:

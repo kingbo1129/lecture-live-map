@@ -11,6 +11,7 @@ import { TermCorrector } from "./term_corrector.js";
 
 export const MIN_CHARS_FOR_BRAIN = 160; // 攒够这么多字就叫一次大脑（约 40 秒的话；看得多一点，判断才准）
 export const MAX_WAIT_FOR_BRAIN = 12.0;  // 或者离这一段第一句出来超过这么多秒（老师停下来不说了，就别再等）
+export const MIN_BRAIN_CHARS = 25;   // 停下来时攒下的话不到这么多字，就不打扰大脑了（太短它只能猜），只按内容定位课件页
 export const ASIDE_TITLE = "课堂插话";
 export const MAX_ADDS_PER_INSTRUCTION = 1; // 一段话最多记一个新节点：记得太多会把大纲撑乱，模型作答也更慢
 const TICK_MS = 500;
@@ -226,6 +227,7 @@ export class LiveOrganizer {
     const chars = this.pending.reduce((s, x) => s + x.raw.length, 0);
     const waited = (Date.now() - this.pendingSince) / 1000;
     if (chars < MIN_CHARS_FOR_BRAIN && waited < MAX_WAIT_FOR_BRAIN) return;
+    if (chars < MIN_BRAIN_CHARS) { this.locateOnly(this.takeBatch()); return; }   // 太短：只定位课件页，不让大脑去猜
     this.run(this.takeBatch());
   }
 
