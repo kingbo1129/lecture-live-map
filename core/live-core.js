@@ -3,7 +3,7 @@
 // 不操作页面：只产生和本地助手一样格式的事件（sentence / instruction / slide / status / brain_error / end），页面照常显示。
 // 和 Python 版的对照测试见 tests-js/live-core.test.mjs 和 tools/js_live_parity.py。
 
-import { ASIDE_ID, compactContext, normalize } from "./brain.js";
+import { ASIDE_ID, UNCLEAR_ID, compactContext, normalize } from "./brain.js";
 import { pagesOf } from "./course.js";
 import { slideAsDict, SlideLocator } from "./slide_locator.js";
 import { splitSentences } from "./segmenter.js";
@@ -325,6 +325,12 @@ export class LiveOrganizer {
 
   apply(entry, batch, usedMs, stats) {
     const instruction = normalize(entry);
+    if (instruction.at === UNCLEAR_ID) {
+      // 大脑判断这段话听不出内容：不猜位置、不新增节点，只告诉页面
+      this.stats.brain_ok++;
+      this.emit({ type: "unclear", s: [batch[0].idx, batch[batch.length - 1].idx], ms: usedMs });
+      return;
+    }
     const usesAside = instruction.at === ASIDE_ID || instruction.add.some((n) => n.parent === ASIDE_ID);
     if (usesAside && !this.nodes.has(ASIDE_ID)) {
       // 第一次用到“课堂插话”：先把它建出来，并放在本条指令的新增列表最前面，页面会按顺序创建
