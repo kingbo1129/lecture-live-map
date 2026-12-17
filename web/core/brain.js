@@ -342,7 +342,9 @@ export class OllamaBrain extends ChatBrain {
   static originHint() {
     const origin = typeof location !== "undefined" ? location.origin : "";
     return `网页从 ${origin || "这个地址"} 访问 Ollama，默认只允许 localhost 来源。请启动 Ollama 时设置环境变量 OLLAMA_ORIGINS=${origin || "*"}` +
-      "（例如：OLLAMA_ORIGINS=* ollama serve），然后刷新模型列表。用本地助手打开的页面不受影响。";
+      "（例如：OLLAMA_ORIGINS=* ollama serve），然后刷新模型列表。用本地助手打开的页面不受影响。"
+      + "已经设置过还是连不上：新版 Chrome 会拦住网页对本机的访问，地址栏旁边会弹“允许访问本地网络”的提示，请点允许；"
+      + "地址要填 Ollama 本身的端口（通常是 http://localhost:11434），前面有别的代理时填代理后面的那个端口。";
   }
 
   async ping() {
