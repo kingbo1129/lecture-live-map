@@ -1,6 +1,6 @@
 // 没有本地助手时的网页版：课程包、设置、大脑、识别、实时整理全部在浏览器里完成。
 // 页面（app.js）启动时先探一下有没有本地助手，没有就动态加载这个模块，把“要问本地程序的几件事”都交给它：
-//   课程包     从本地保存的课程包里取（课前用“课件”按钮打开一份 course_package.json，或地址里带 ?pkg=网址）
+//   课程包     课前在“课件”按钮里上传课件（PDF / PPTX / DOCX，浏览器里直接生成），或打开一份 course_package.json，或地址里带 ?pkg=网址
 //   设置       三档大脑：云端密钥 / 浏览器自带模型 / 本地 Ollama（加“不用大脑”）；只存在这台浏览器里
 //   上课       浏览器自带语音识别 → 实时整理 → 事件（和本地助手发出的事件同一个格式）
 //   课中刷新   事件存在浏览器里，刷新后按原样重放
@@ -146,13 +146,22 @@ export async function loadCourse(id, params = new URLSearchParams(location.searc
   return { course: { id: id || "none", title: "还没有课程包", teacher: "", slide_count: 0, nodes: [], glossary: [], pages: [] }, pkg: null, missing: true };
 }
 
-export async function addCourseFromFile(file) {
+/** 课前准备：打开一个文件。.json 是课程包，直接存起来；PDF / PPTX / DOCX 是课件，在浏览器里生成课程包（规则部分，
+ *  不经过大脑）。返回 {pkg, warnings}。onProgress(done, total) 只在读 PDF 时报告读到第几页。 */
+export async function addCourseFromFile(file, onProgress = () => {}) {
+  if (!/\.json$/i.test(file.name) && !/json/i.test(file.type || "")) {
+    const { buildFromFile } = await import("./course_builder.js");
+    const { package: pkg, warnings } = await buildFromFile(file, {}, onProgress);
+    validPackage(pkg);
+    saveCourse(pkg);
+    return { pkg, warnings };
+  }
   const text = await file.text();
   let pkg;
   try { pkg = JSON.parse(text); } catch (e) { throw new Error("这个文件不是 JSON，读不了。"); }
   validPackage(pkg);
   saveCourse(pkg);
-  return pkg;
+  return { pkg, warnings: [] };
 }
 
 /** 课前试一句：拿课程包里的一句解释当“老师说的话”送给大脑，看它能不能整理出结构。返回和本地助手 /api/brain/test 同样的样子。 */

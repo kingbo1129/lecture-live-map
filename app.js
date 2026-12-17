@@ -983,7 +983,7 @@
   /* ---------- 网页版上课（没有本地助手） ---------- */
   async function startLiveWeb() {
     const btn = $("#btn-live");
-    if (!webPkg) { toast("还没有课程包，请先打开一份 course_package.json。", 6000); openPicker(); renderLiveButton(); return; }
+    if (!webPkg) { toast("还没有课程包，请先上传课件，或打开一份 course_package.json。", 6000); openPicker(); renderLiveButton(); return; }
     try {
       await ensureMic();                       // 只用来显示音量条；识别由浏览器自带识别自己做
     } catch (err) { /* 没有音量条也能上课 */ }
@@ -1599,18 +1599,23 @@
     }
   }
 
-  async function openPackage(getter) {
+  async function openPackage(getter, doing = "正在读取…") {
     if (live.running) { toast("上课过程中不能换课件，请先结束上课。"); return; }
     const status = $("#pkg-status");
-    status.textContent = "正在读取…";
+    const btn = $("#pkg-open");
+    btn.disabled = true;
+    status.textContent = doing;
     try {
-      const pkg = await getter();
-      status.textContent = `已读入「${pkg.title}」，一秒后打开。`;
+      const { pkg, warnings } = await getter();
+      status.textContent = `已生成「${pkg.title}」：${pkg.slide_count} 页、${pkg.glossary.length} 条术语，一秒后打开。`
+        + (warnings && warnings.length ? ` 提示：${warnings.join(" ")}` : "");
+      if (warnings && warnings.length) await new Promise((r) => setTimeout(r, 2500));
       await new Promise((r) => setTimeout(r, 1000));
       location.href = `?course=${encodeURIComponent(pkg.id)}`;
     } catch (err) {
       status.textContent = `没能读入：${err.message}`;
     }
+    btn.disabled = false;
   }
 
   async function waitForEnrichment() {
@@ -1685,17 +1690,21 @@
     $("#sec-mic h3 .hint").textContent = "网页版的识别在浏览器里进行：用 Chrome / Edge 前请先开启 VPN（代理要开系统代理或 TUN 模式），声音会上传给谷歌识别";
     $("#asr-status").textContent = "Chrome / Edge 的识别要连谷歌，请先开启 VPN。";
     $("#picker-upload-web").querySelector("p").textContent = webPkg
-      ? "换一门课，或打开另一份课程包（course_package.json）。这台电脑上没有本地助手，上传课件生成课程包要在有助手的电脑上做。"
-      : "还没有课程包。请打开课前准备的 course_package.json（在有本地助手的电脑上上传课件生成）";
+      ? "换一门课：上传新的课件（PDF、PPTX、Word）直接生成，或打开另一份课程包（course_package.json）。"
+      : "还没有课程包。上传一份课件（PDF、PPTX、Word），或打开课前准备好的 course_package.json。";
     $("#pkg-open").addEventListener("click", () => {
       const file = $("#pkg-file").files[0];
-      if (!file) { $("#pkg-status").textContent = "请先选择一个课程包文件。"; return; }
-      openPackage(() => web.addCourseFromFile(file));
+      if (!file) { $("#pkg-status").textContent = "请先选择一个课件或课程包文件。"; return; }
+      const courseware = !/\.json$/i.test(file.name) && !/json/i.test(file.type || "");
+      openPackage(() => web.addCourseFromFile(file, (done, total) => {
+        $("#pkg-status").textContent = `正在读取课件，第 ${done} / ${total} 页…`;
+      }), courseware ? "正在准备课件解析组件（第一次使用要下载几 MB，之后会缓存）…" : "正在读取…");
     });
     $("#pkg-fetch").addEventListener("click", () => openPackage(async () => {
       const url = $("#pkg-url").value.trim();
       if (!url) throw new Error("请先填课程包的网址");
-      return web.loadCourse(courseId, new URLSearchParams({ pkg: url })).then((r) => r.pkg);
+      const loaded = await web.loadCourse(courseId, new URLSearchParams({ pkg: url }));
+      return { pkg: loaded.pkg, warnings: [] };
     }));
   }
   setMode(replay && startMode === "replay" ? "replay" : "live");

@@ -158,16 +158,16 @@
         <p class="muted">上传后会跳到这门课。上课过程中不能换课件。</p>
       </div>
       <div class="picker-upload" id="picker-upload-web" hidden>
-        <p class="muted">打开课前准备好的课程包（course_package.json）：带大纲、每页关键词和术语表。有本地助手的电脑可以直接上传课件生成；这台电脑上没有本地助手。</p>
+        <p class="muted">上传课件（PDF、PPTX、Word），在浏览器里直接生成大纲、每页关键词和术语表，课件不会离开这台电脑；也可以打开课前准备好的课程包（course_package.json）。有书签或章节页的课件效果最好。</p>
         <div class="row">
-          <input id="pkg-file" type="file" accept=".json,application/json">
-          <button id="pkg-open" class="btn btn-primary">打开课程包</button>
+          <input id="pkg-file" type="file" accept=".pdf,.pptx,.docx,.json,application/json">
+          <button id="pkg-open" class="btn btn-primary">上传并打开</button>
         </div>
+        <p id="pkg-status" class="muted"></p>
         <div class="row">
           <input id="pkg-url" type="text" placeholder="或填课程包的网址（https://…/course_package.json）" spellcheck="false">
           <button id="pkg-fetch" class="btn">从网址加载</button>
         </div>
-        <p id="pkg-status" class="muted"></p>
       </div>
     </div>
   </div>
