@@ -654,7 +654,7 @@
   const live = {
     mode: "replay", running: false, session: null, summary: null, events: [], since: 0,
     rows: [], nodeRows: new Map(), es: null, mic: null, resample: null, audioSeconds: 0, partial: "", web: null,
-    brainMiss: 0, status: "idle", message: "还没开始。", levelDb: -90, lastAudioAt: 0, quietSince: null,
+    brainMiss: 0, brainError: "", status: "idle", message: "还没开始。", levelDb: -90, lastAudioAt: 0, quietSince: null,
     chunks: [], bufLen: 0, queue: [], sending: false, failed: 0,
   };
   const check = { data: null, mic: { state: "unknown", text: "未测试" } };
@@ -818,7 +818,7 @@
   function resetLive() {
     initNodes(false);
     Object.assign(state, { current: null, point: "", newTerms: [], seenTerms: new Set(), relations: [], slide: null, freshRelations: 0 });
-    live.rows = []; live.nodeRows = new Map(); live.brainMiss = 0; live.status = "idle"; live.message = "还没开始。";
+    live.rows = []; live.nodeRows = new Map(); live.brainMiss = 0; live.brainError = ""; live.status = "idle"; live.message = "还没开始。";
     rowByIdx.clear();
     captionKey = "";
   }
@@ -856,6 +856,7 @@
         if (e.slide) state.slide = e.slide;
       } else if (e.type === "brain_error") {
         live.brainMiss += 1;
+        live.brainError = (e.message || "").slice(0, 90);
       } else if (e.type === "partial") {
         live.partial = e.text || "";
         if (isLive()) renderLiveCaptions();
@@ -885,7 +886,7 @@
       if (quiet && live.status === "listening") text = "一直在听，但没有听到声音。请确认麦克风选对了、没有静音。";
       else if (!live.mic) text = "麦克风没有接上。点“继续收音”。";
     } else text = "这节课已结束。";
-    if (live.brainMiss) text += `（大脑有 ${live.brainMiss} 段没整理出来）`;
+    if (live.brainMiss) text += `（大脑有 ${live.brainMiss} 段没整理出来${live.brainError ? "：" + live.brainError : ""}）`;
     el.textContent = text;
     el.className = `live-status st-${live.status}`;
   }

@@ -188,14 +188,14 @@ test("兜底：一段话最多新增 1 个节点；“课堂插话”第一次�
   assert.equal(ins.instruction.at, "n1");
 });
 
-test("大脑出错不崩：发 brain_error，下一批照常", async () => {
+test("大脑出错不崩：发 brain_error，仍然定位课件页，下一批照常", async () => {
   const course = makeCourse(PACKAGE);
   const brain = new Echo([]);
   brain._chat = async () => { throw new Error("连不上"); };
   const org = new LiveOrganizer(course, brain);
   brain.name = "ollama";
   await org.run([{ idx: 0, text: "老师讲了一段话", t_start: 0, t_end: 2 }]);
-  assert.deepEqual(org.events.map((e) => e.type), ["status", "brain_error", "status"]);
+  assert.deepEqual(org.events.map((e) => e.type), ["status", "brain_error", "status", "slide"]);
   assert.match(org.events[1].message, /连不上/);
   assert.equal(org.status, "listening");
   assert.equal(org.thinking, false);

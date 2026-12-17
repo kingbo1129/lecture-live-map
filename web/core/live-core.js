@@ -266,6 +266,8 @@ export class LiveOrganizer {
         this.status = "listening";
         this.emit({ type: "brain_error", message: (stats && stats.error) || "大脑没有给出结果", ms: usedMs });
         this.emit({ type: "status", status: "listening", message: "正在听…" });
+        // 大脑没整理出来（多半是这一段太短，只有几个字）：至少按内容把课件页定位出来，页面不会完全没反应
+        try { this.locateOnly(batch); } catch (e) { /* 定位不了就算了 */ }
         return;
       }
       this.apply(entry, batch, usedMs, stats || {});
