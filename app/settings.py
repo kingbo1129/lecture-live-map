@@ -10,10 +10,10 @@ DEFAULTS: dict = {
 
 ALLOWED = {
     "asr.engine": ("local-whisper", "cloud", "system"),
-    "asr.model": ("tiny", "base", "small", "medium"),
+    "asr.model": ("tiny", "base", "small", "medium", "large-v3"),
     "asr.device": ("cpu", "mps"),
     "brain.engine": ("none", "ollama", "agent", "cloud"),
-    "language": ("zh", "en", "auto"),
+    "language": ("zh", "en", "yue", "auto"),
 }
 
 

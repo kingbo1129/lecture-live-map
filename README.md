@@ -22,13 +22,32 @@
 
 ## 本地助手
 
+不用 VPN，识别和整理都在自己的电脑上做（识别和大脑的准确度比网页版高）。
+
+```bash
+bash install.sh          # 一条命令装好：建环境、装依赖、下载识别模型（约 460 MB）
+python run.py 8765       # 打开 http://localhost:8765 ；macOS 也可以直接双击 start.command
+```
+
+手工安装（或者安装脚本不行时）：
+
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt          # 国内可加 --index-url https://pypi.tuna.tsinghua.edu.cn/simple
 python run.py 8765                       # 打开 http://localhost:8765
 ```
 
-课件格式：PDF、PPTX、Word（有书签或章节页的效果最好）。本地大脑需要 [Ollama](https://ollama.com)；没有的话可以在设置页填自己的云端 API（OpenAI 兼容）。
+识别模型和语言在页面的“设备”里选：
+
+| 电脑 | 识别模型 | 语言 |
+|---|---|---|
+| Apple 芯片、8 GB 以上内存 | large-v3，用“图形处理器”（最准，第一次要下载约 3 GB，需要能访问 huggingface.co） | 老师说粤语选“粤语”，说普通话选“中文” |
+| Apple 芯片、8 GB 以下 | small，用“图形处理器” | 中文 |
+| Windows / 普通 CPU | small，用“处理器” | 中文 |
+
+small 及更小的模型识别不了粤语。离电脑远、教室回声大时，识别会变差，尽量把电脑放在靠近老师的位置。
+
+课件格式：PDF、PPTX、Word（有书签或章节页的效果最好）。网页版也可以直接上传这三种课件。本地大脑需要 [Ollama](https://ollama.com)；没有的话可以在设置页填自己的云端 API（OpenAI 兼容）。
 
 ## 目录
 

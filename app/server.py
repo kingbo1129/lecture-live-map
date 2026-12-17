@@ -277,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
         temp.write_bytes(content)
         try:
             deck = cb.extract(temp)
-            package, warnings = cb.build_package(deck, filename, teacher, get_settings().data["language"])
+            package, warnings = cb.build_package(deck, filename, teacher, "zh" if get_settings().data["language"] == "yue" else get_settings().data["language"])
             out = cb.save_package(package, DATA_DIR)
             (out / ("source" + suffix)).write_bytes(content)
             deck.source = out / ("source" + suffix)

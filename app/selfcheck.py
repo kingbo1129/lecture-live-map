@@ -89,6 +89,7 @@ MODEL_TABLE = {
     "base":   {"size_mb": 150,  "ram_gb": 1.3, "label": "base（快，准确率一般）"},
     "small":  {"size_mb": 480,  "ram_gb": 2.0, "label": "small（推荐起步，速度是实时的十倍以上）"},
     "medium": {"size_mb": 1500, "ram_gb": 4.0, "label": "medium（更准，吃内存）"},
+    "large-v3": {"size_mb": 3000, "ram_gb": 6.0, "label": "large-v3（最准，约 3 GB，要 8 GB 以上内存；请用“图形处理器”）"},
 }
 
 
