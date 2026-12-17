@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from .asr import SR, make_engine, pcm_bytes_to_float
-from .brain import ASIDE_ID, make_brain, normalize, validate_instruction
+from .brain import ASIDE_ID, UNCLEAR_ID, make_brain, normalize, validate_instruction
 from .course import Course
 from .segmenter import split_sentences
 from .slide_locator import SlideLocator
@@ -485,6 +485,11 @@ class LiveSession:
 
     def _apply(self, entry: dict, batch: list[LiveSentence], used_ms: int, stats: dict) -> None:
         instruction = normalize(entry)
+        if instruction["at"] == UNCLEAR_ID:
+            # 大脑判断这段话听不出内容：不猜位置、不新增节点，只告诉页面
+            self.stats["brain_ok"] += 1
+            self.emit({"type": "unclear", "s": [batch[0].idx, batch[-1].idx], "ms": used_ms})
+            return
         uses_aside = instruction["at"] == ASIDE_ID or any(n["parent"] == ASIDE_ID for n in instruction["add"])
         if uses_aside and ASIDE_ID not in self.nodes:
             # 第一次用到“课堂插话”：先把它建出来，并放在本条指令的新增列表最前面，页面会按顺序创建

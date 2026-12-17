@@ -852,6 +852,9 @@
             live.nodeRows.get(id).push(i);
           }
         }
+      } else if (e.type === "unclear") {
+        // 这段话没听清：高亮和术语都不动，只在“当前讲解点”里说明
+        applyInstruction({ at: null, point: "这段话没听清，暂时判断不了讲到哪里；高亮的仍是上一次确定的位置。", add: [], terms: [], relations: [] }, null, true);
       } else if (e.type === "slide") {
         if (e.slide) state.slide = e.slide;
       } else if (e.type === "brain_error") {

@@ -5,6 +5,7 @@
 export const RELATION_KINDS = ["cause", "contrast", "step"];
 export const MAX_POINT_LEN = 240;
 export const ASIDE_ID = "aside";
+export const UNCLEAR_ID = "unclear";   // 大脑用它表示“这段话听不出讲的是什么”，程序据此不改动当前位置
 export const MAX_TERMS = 6;
 
 export const SYSTEM_PROMPT = `你是一堂课上的实时笔记助手，帮助听课的人快速跟上老师的思路。
@@ -32,6 +33,7 @@ export const SYSTEM_PROMPT = `你是一堂课上的实时笔记助手，帮助�
 7. terms 只填术语表里确实在这一段出现的术语 id。
 8. 新节点 id 用 2 到 3 个英文单词加短横线，总共不超过 16 个字符，不能和已有节点重复。
 9. 只输出 JSON。
+10. 这段话听不清、不成句，或者看不出它和课件哪一部分有关时，不要猜：at 填 "unclear"，point 填 ""，add、terms、relations 都是 []。宁可不动，也不要编。
 
 下面是一个格式示例（内容只是示意，节点 id 要换成大纲里真实的）：
 老师这段话：“神经网络可以想象成很多层筛子，一层一层把特征筛出来，最后再判断。”
@@ -56,6 +58,7 @@ export const COMPACT_SYSTEM_PROMPT = `你是课堂上的实时笔记助手，帮
 3. at 和 parent 只能用 outline、nodes_added_in_class 里真实存在的 id，或者本次 add 里的节点 id。
 4. 课程安排、和主线关系不大的话，才放 "aside" 下面。relations 最多 1 条，老师明确讲了因果（cause）、对比（contrast）或步骤（step）才给，否则 []。terms 只填 glossary 里这段话确实出现的。
 5. 新节点 id 用 2 到 3 个英文单词加短横线，不超过 16 个字符。
+6. 这段话听不清、不成句，或者看不出它和课件哪一部分有关时，不要猜：at 填 "unclear"，point 填 ""，add、terms、relations 都是 []。
 
 示例：老师这段话：“神经网络可以想象成很多层筛子，一层一层把特征筛出来，最后再判断。”（大纲里有节点 sec-nn“人工神经网络”）
 {"at": "sec-nn", "point": "用“多层筛子”类比神经网络：逐层提取特征，最后做判断。", "add": [{"id": "nn-sieve", "parent": "sec-nn", "title": "类比：神经网络像多层筛子"}], "terms": [], "relations": []}`;
@@ -117,7 +120,7 @@ function checkCommon(entry, knownNodes, knownTerms, local, tag) {
         if (!knownNodes.has(n.parent) && !local.has(n.parent)) errors.push(`${tag}: 节点 ${nid} 的父节点不存在：${show(n.parent)}`);
     if (!String(n.title ?? "").trim()) errors.push(`${tag}: 节点 ${nid} 没有标题`);
   }
-  if (!knownNodes.has(entry.at) && !local.has(entry.at)) errors.push(`${tag}: 高亮的节点不存在：${show(entry.at)}`);
+  if (entry.at !== UNCLEAR_ID && !knownNodes.has(entry.at) && !local.has(entry.at)) errors.push(`${tag}: 高亮的节点不存在：${show(entry.at)}`);
   const terms = entry.terms ?? [];
   if (!Array.isArray(terms)) errors.push(`${tag}: terms 应为列表`);
   else for (const tid of terms) if (!knownTerms.has(tid)) errors.push(`${tag}: 术语不存在：${show(tid)}`);
@@ -127,7 +130,7 @@ function checkCommon(entry, knownNodes, knownTerms, local, tag) {
     if (!isObject(r) || !RELATION_KINDS.includes(r.kind) || !r.text) errors.push(`${tag}: 关系链格式不对：${JSON.stringify(r)}`);
   }
   const point = entry.point;
-  if (typeof point !== "string" || !point.trim()) errors.push(`${tag}: 缺少当前讲解点`);
+  if (entry.at !== UNCLEAR_ID && (typeof point !== "string" || !point.trim())) errors.push(`${tag}: 缺少当前讲解点`);
   else if ([...point].length > MAX_POINT_LEN) errors.push(`${tag}: 当前讲解点超过 ${MAX_POINT_LEN} 字`);
   return errors;
 }

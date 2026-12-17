@@ -12,6 +12,7 @@ import urllib.request
 RELATION_KINDS = ("cause", "contrast", "step")
 MAX_POINT_LEN = 240
 ASIDE_ID = "aside"
+UNCLEAR_ID = "unclear"   # 大脑用它表示“这段话听不出讲的是什么”，程序据此不改动当前位置
 
 SYSTEM_PROMPT = """你是一堂课上的实时笔记助手，帮助听课的人快速跟上老师的思路。
 你会收到一份材料：课程大纲（outline：课件自带的节点，带 id、标题和解释）、术语表、课上最近新增的节点（nodes_added_in_class，避免重复新增）、候选节点（candidates：程序按这段话里出现的词从课件里找出的最相关节点，附命中的词）、老师正在讲的那页课件要点（可能没有）、以及老师刚刚说过的几句话（new_sentences，语音转写，可能有错字）。
@@ -38,6 +39,7 @@ SYSTEM_PROMPT = """你是一堂课上的实时笔记助手，帮助听课的人�
 7. terms 只填术语表里确实在这一段出现的术语 id。
 8. 新节点 id 用 2 到 3 个英文单词加短横线，总共不超过 16 个字符，不能和已有节点重复。
 9. 只输出 JSON。
+10. 这段话听不清、不成句，或者看不出它和课件哪一部分有关时，不要猜：at 填 "unclear"，point 填 ""，add、terms、relations 都是 []。宁可不动，也不要编。
 
 下面是一个格式示例（内容只是示意，节点 id 要换成大纲里真实的）：
 老师这段话：“神经网络可以想象成很多层筛子，一层一层把特征筛出来，最后再判断。”
@@ -63,6 +65,7 @@ COMPACT_SYSTEM_PROMPT = """你是课堂上的实时笔记助手，帮助听课�
 3. at 和 parent 只能用 outline、nodes_added_in_class 里真实存在的 id，或者本次 add 里的节点 id。
 4. 课程安排、和主线关系不大的话，才放 "aside" 下面。relations 最多 1 条，老师明确讲了因果（cause）、对比（contrast）或步骤（step）才给，否则 []。terms 只填 glossary 里这段话确实出现的。
 5. 新节点 id 用 2 到 3 个英文单词加短横线，不超过 16 个字符。
+6. 这段话听不清、不成句，或者看不出它和课件哪一部分有关时，不要猜：at 填 "unclear"，point 填 ""，add、terms、relations 都是 []。
 
 示例：老师这段话：“神经网络可以想象成很多层筛子，一层一层把特征筛出来，最后再判断。”（大纲里有节点 sec-nn“人工神经网络”）
 {"at": "sec-nn", "point": "用“多层筛子”类比神经网络：逐层提取特征，最后做判断。", "add": [{"id": "nn-sieve", "parent": "sec-nn", "title": "类比：神经网络像多层筛子"}], "terms": [], "relations": []}"""
@@ -104,7 +107,7 @@ def _check_common(entry: dict, known_nodes: set[str], known_terms: set[str],
             errors.append(f"{tag}: 节点 {nid} 没有标题")
 
     at = entry.get("at")
-    if not isinstance(at, str) or (at not in known_nodes and at not in local):
+    if not isinstance(at, str) or (at not in known_nodes and at not in local and at != UNCLEAR_ID):
         errors.append(f"{tag}: 高亮的节点不存在：{at}")
 
     terms = entry.get("terms") or []
@@ -124,7 +127,7 @@ def _check_common(entry: dict, known_nodes: set[str], known_terms: set[str],
                 errors.append(f"{tag}: 关系链格式不对：{r}")
 
     point = entry.get("point")
-    if not isinstance(point, str) or not point.strip():
+    if at != UNCLEAR_ID and (not isinstance(point, str) or not point.strip()):
         errors.append(f"{tag}: 缺少当前讲解点")
     elif len(point) > MAX_POINT_LEN:
         errors.append(f"{tag}: 当前讲解点超过 {MAX_POINT_LEN} 字")

@@ -78,7 +78,7 @@ class LocalWhisper:
 
 
 # whisper 在没人声的杂音上常编出来的话（训练数据里的字幕残留），见到就丢掉
-HALLUCINATION = re.compile(r"请不吝|点赞[、,，]?\s*订阅|订阅[、,，]?\s*转发|打赏|字幕由|Amara\.org|明镜与点点")
+HALLUCINATION = re.compile(r"请不吝|点赞[、,，]?\s*订阅|订阅[、,，]?\s*转发|打赏|字幕由|字幕志愿者|Amara\.org|明镜与点点|Copyright\s")
 
 
 class MissingEngine:
