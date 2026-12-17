@@ -327,7 +327,7 @@ def _term_table(pages: list[PageText]) -> tuple[dict[int, dict], dict[str, int],
             if len(w) == 2 and CJK.search(w) and k == 1 and w not in p.title:
                 continue
             boost = 1.5 if not CJK.search(w) else (1.2 if len(w) >= 3 else 1.0)
-            scored.append((k * math.log2(1 + n / df[w]) * boost, k, w))
+            scored.append((round(k * math.log2(1 + n / df[w]) * boost, 9), k, w))  # 取 9 位小数，和网页版排序一致
         scored.sort(key=lambda x: (-x[0], -x[1], x[2]))
         keywords = [w for s, k, w in scored[:KEYWORDS_PER_PAGE]]
         soft = [w for s, k, w in sorted(scored, key=lambda x: (-x[1], -x[0]))[:SOFT_PER_PAGE] if w not in keywords]
@@ -341,7 +341,9 @@ def _first_sentence(text: str, term: str) -> str:
     idx = text.find(term)
     if idx < 0:
         return ""
-    start = max([text.rfind(p, 0, idx) for p in "。！？；\n"] + [0]) + 1
+    # 术语前面没有句读时从全文开头取（rfind 找不到返回 -1，不能直接拿它当位置）
+    before = [text.rfind(p, 0, idx) for p in "。！？；\n"]
+    start = max(before) + 1 if before and max(before) >= 0 else 0
     ends = [i for i in (text.find(p, idx + len(term)) for p in "。！？；\n") if i >= 0]
     return text[start:(min(ends) + 1 if ends else len(text))].strip()[:MAX_LINE]
 

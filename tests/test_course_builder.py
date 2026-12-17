@@ -8,8 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import course_builder as cb  # noqa: E402
 
 
-def make_pdf(path: Path) -> None:
-    """12 页：封面、两页介绍、三个中英文章节页，每节后面两页内容。"""
+def make_pdf(path: Path, fontfile: str | None = None) -> None:
+    """12 页：封面、两页介绍、三个中英文章节页，每节后面两页内容。
+    默认用 PyMuPDF 自带的中文字体（不嵌入字体文件）；给了 fontfile 就把这份字体嵌进去，和 PowerPoint、Word 导出的 PDF 一样。"""
     import pymupdf
 
     doc = pymupdf.open()
@@ -29,9 +30,10 @@ def make_pdf(path: Path) -> None:
     ]
     for title, lines in pages:
         page = doc.new_page()
-        page.insert_text((72, 72), title, fontsize=30, fontname="china-s")
+        font = {"fontname": "china-s"} if not fontfile else {"fontname": "embed", "fontfile": fontfile}
+        page.insert_text((72, 72), title, fontsize=30, **font)
         for i, line in enumerate(lines):
-            page.insert_text((72, 140 + i * 24), line, fontsize=14, fontname="china-s")
+            page.insert_text((72, 140 + i * 24), line, fontsize=14, **font)
     # PowerPoint 导出的 PDF：每一页一个书签
     doc.set_toc([[1, f"幻灯片 {i}: {t}", i] for i, (t, _) in enumerate(pages, start=1)])
     doc.save(path)
