@@ -1168,7 +1168,7 @@
     $("#device-line").textContent = `${hw.os || "未知系统"} · ${hw.chip || "未知芯片"} · ${hw.ram_gb ?? "?"} GB 内存`;
     $("#device-advice").textContent = hw.advice || "";
     const usable = Array.isArray(hw.usable_models) ? hw.usable_models : [];
-    const labels = { tiny: "tiny（最快，准确率低）", base: "base（快，准确率一般）", small: "small（推荐）", medium: "medium（更准，但吃内存）" };
+    const labels = { tiny: "tiny（最快，准确率低）", base: "base（快，准确率一般）", small: "small（推荐）", medium: "medium（更准，但吃内存）", "large-v3": "large-v3（最准，约 3 GB，要 8 GB 以上内存）" };
     const modelSel = $("#asr-model");
     modelSel.innerHTML = Object.keys(labels).map((m) =>
       `<option value="${m}"${usable.length && !usable.includes(m) ? " disabled" : ""}>${labels[m]}</option>`).join("");

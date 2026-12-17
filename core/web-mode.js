@@ -193,7 +193,7 @@ export async function startLive(options) {
   org = new LiveOrganizer(course, options.brain, { id: `${course.id}-${Date.now()}`, emit });
   if (options.restore && options.restore.length) org.restore(options.restore.filter((e) => e.type === "instruction"));
   org.start();
-  const speech = connectSpeech(org, new BrowserSpeech({ lang: (options.language || "zh").startsWith("en") ? "en-US" : "zh-CN" }), options.onAudio);
+  const speech = connectSpeech(org, new BrowserSpeech({ lang: speechLang(options.language) }), options.onAudio);
   const ok = await speech.start();
   if (!ok) { org.stop(); throw new Error("没能开始识别（见页面上的提示）"); }
   return {
@@ -243,4 +243,7 @@ export function micTest(seconds = 10, onPartial = () => {}) {
   });
 }
 
-export const langFromSettings = () => ((loadSettings().language || "zh").startsWith("en") ? "en-US" : "zh-CN");
+export const langFromSettings = () => speechLang(loadSettings().language);
+
+/** 课程语言 → 浏览器自带识别用的语言代码（粤语用香港的识别）。 */
+export const speechLang = (language) => ((language || "zh").startsWith("en") ? "en-US" : language === "yue" ? "zh-HK" : "zh-CN");
